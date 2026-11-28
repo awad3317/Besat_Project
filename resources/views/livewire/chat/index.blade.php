@@ -2,6 +2,8 @@
     activeTab: '{{ $activeTab }}',
     currentChannelName: null,
     activeChannelObj: null,
+    pendingMessages: [],
+    sendChain: Promise.resolve(),
 
     scrollToBottom() {
         setTimeout(() => {
@@ -9,7 +11,62 @@
             if (container) {
                 container.scrollTop = container.scrollHeight;
             }
-        }, 150);
+        }, 80);
+    },
+
+    enqueueMessage(body, conversationId) {
+        const text = (body || '').trim();
+        if (!text || !conversationId) return;
+
+        const clientId = 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        this.pendingMessages.push({
+            clientId: clientId,
+            conversationId: Number(conversationId),
+            body: text,
+            status: 'sending'
+        });
+
+        this.scrollToBottom();
+
+        this.sendChain = this.sendChain
+            .catch(() => {})
+            .then(() => $wire.sendMessage(text, clientId, Number(conversationId)))
+            .then(() => {
+                this.removePending(clientId);
+            })
+            .catch(() => {
+                const item = this.pendingMessages.find(m => m.clientId === clientId);
+                if (item) item.status = 'failed';
+            });
+    },
+
+    retryPending(clientId) {
+        const item = this.pendingMessages.find(m => m.clientId === clientId);
+        if (!item || item.status === 'sending') return;
+
+        item.status = 'sending';
+        this.sendChain = this.sendChain
+            .catch(() => {})
+            .then(() => $wire.sendMessage(item.body, item.clientId, Number(item.conversationId)))
+            .then(() => {
+                this.removePending(item.clientId);
+            })
+            .catch(() => {
+                const failedItem = this.pendingMessages.find(m => m.clientId === clientId);
+                if (failedItem) failedItem.status = 'failed';
+            });
+    },
+
+    removePending(clientId) {
+        if (!clientId) {
+            this.pendingMessages = [];
+            return;
+        }
+        this.pendingMessages = this.pendingMessages.filter(m => m.clientId !== clientId);
+    },
+
+    pendingForConversation(conversationId) {
+        return this.pendingMessages.filter(m => m.conversationId === Number(conversationId));
     },
 
     listenToChannel(conversationId, type) {
@@ -27,17 +84,20 @@
         this.currentChannelName = newChannelName;
         this.activeChannelObj = window.pusher.subscribe(this.currentChannelName);
 
-        this.activeChannelObj.bind('message.sent', (data) => {
+        const handleSocketEvent = (data) => {
+            if (data && Number(data.sender_id) === {{ (int) auth()->id() }} && data.sender_type !== 'driver') {
+                return;
+            }
             $wire.handleIncomingMessage();
-        });
+        };
 
-        this.activeChannelObj.bind('App\\Events\\MessageSent', (data) => {
-            $wire.handleIncomingMessage();
-        });
+        this.activeChannelObj.bind('message.sent', handleSocketEvent);
+        this.activeChannelObj.bind('App\\Events\\MessageSent', handleSocketEvent);
     }
 }"
     @subscribe-to-channel.window="listenToChannel($event.detail.conversationId, $event.detail.type)"
     @scroll-to-bottom.window="scrollToBottom()"
+    @clear-pending.window="removePending($event.detail?.clientId || $event.detail?.[0]?.clientId || null)"
     x-on:show-firebase-notification.window="if ($event.detail && ($event.detail.type === 'support_chat' || $event.detail.new_message === 'true')) { $wire.handleIncomingMessage(); }">
 
     @php
@@ -302,30 +362,31 @@
             <!-- سجل الرسائل -->
             <div id="chatMessagesContainer" wire:key="chat-messages-{{ $selectedConversation->id }}"
                 class="overflow-y-auto relative flex-1 p-6 space-y-6 custom-scrollbar bg-gray-50/30 dark:bg-gray-900/40"
-                x-data="{
-                    pendingMessage: null,
-                    scrollToBottom() {
-                        setTimeout(() => { $el.scrollTop = $el.scrollHeight; }, 150);
-                    }
-                }" x-init="scrollToBottom()" @scroll-to-bottom.window="scrollToBottom()"
-                @optimistic-message.window="pendingMessage = $event.detail.body; scrollToBottom()"
-                @clear-pending.window="pendingMessage = null">
+                x-init="scrollToBottom()">
 
                 @forelse($messages as $msg)
                     @php
                         $isAdmin =
-                            ($msg->sender_type === \App\Models\User::class && $msg->sender_id == auth()->id()) ||
-                            $msg->sender_type === 'admin';
+                            $msg->sender_type === 'admin' ||
+                            ($msg->sender_type === \App\Models\User::class &&
+                                (int) $msg->sender_id !== (int) ($selectedConversation->user_id ?? 0));
+                        $adminLabel = (int) $msg->sender_id === (int) auth()->id()
+                            ? 'أنت'
+                            : ($msg->sender?->name ?? 'الدعم الفني');
                     @endphp
 
-                    <div class="flex flex-col {{ $isAdmin ? 'items-start' : 'items-end' }} max-w-full">
+                    <div wire:key="msg-{{ $msg->id }}" class="flex flex-col {{ $isAdmin ? 'items-start' : 'items-end' }} max-w-full">
                         <div
                             class="{{ $isAdmin ? 'bg-brand-500 text-white rounded-2xl rounded-tr-sm shadow-md shadow-brand-500/20' : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-white rounded-2xl rounded-tl-sm shadow-sm border border-gray-100 dark:border-gray-700' }} px-4 py-3 max-w-[85%] sm:max-w-[75%] relative group">
                             <p class="text-[14px] leading-relaxed break-words dark:text-white" dir="auto">
                                 {{ $msg->body }}</p>
                         </div>
                         <span class="text-[10px] text-gray-400 mt-1.5 px-1 flex items-center gap-1">
-                            {{ $formatChatDate($msg->created_at) }}
+                            @if ($isAdmin)
+                                <span class="font-medium text-gray-500 dark:text-gray-400">{{ $adminLabel }}</span>
+                                <span>·</span>
+                            @endif
+                            <span>{{ $formatChatDate($msg->created_at) }}</span>
                             @if ($isAdmin)
                                 <svg class="w-3.5 h-3.5 text-brand-500" fill="none" stroke="currentColor"
                                     viewBox="0 0 24 24">
@@ -336,44 +397,62 @@
                         </span>
                     </div>
                 @empty
-                    <template x-if="!pendingMessage">
+                    <template x-if="pendingForConversation({{ (int) $selectedConversation->id }}).length === 0">
                         <div class="py-12 text-xs text-center text-gray-400">لا توجد رسائل سابقة في هذه المحادثة.</div>
                     </template>
                 @endforelse
 
-                <!-- الرسالة المؤقتة (Optimistic) -->
-                <template x-if="pendingMessage">
-                    <div class="flex flex-col items-start max-w-full animate-fade-in-up" style="opacity: 0.6;">
+                <!-- طابور الرسائل المؤقتة (Optimistic Queue) -->
+                <template x-for="pending in pendingForConversation({{ (int) $selectedConversation->id }})" :key="pending.clientId">
+                    <div class="flex flex-col items-start max-w-full animate-fade-in-up"
+                        :style="pending.status === 'failed' ? 'opacity: 0.9;' : 'opacity: 0.65;'">
                         <div
-                            class="bg-brand-500 text-white rounded-2xl rounded-tr-sm shadow-md shadow-brand-500/20 px-4 py-2.5 max-w-[85%] sm:max-w-[75%] relative">
-                            <p class="text-[13px] leading-relaxed break-words" dir="auto" x-text="pendingMessage">
+                            class="bg-brand-500 text-white rounded-2xl rounded-tr-sm shadow-md shadow-brand-500/20 px-4 py-3 max-w-[85%] sm:max-w-[75%] relative">
+                            <p class="text-[14px] leading-relaxed break-words" dir="auto" x-text="pending.body">
                             </p>
                         </div>
-                        <span class="text-[9px] text-gray-400 mt-1 px-1 flex items-center gap-1">
-                            <svg class="w-2.5 h-2.5 animate-spin" viewBox="0 0 24 24" fill="none">
-                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"
-                                    stroke-dasharray="31.4 31.4" stroke-linecap="round" />
-                            </svg>
-                            جاري الإرسال...
+                        <span class="text-[10px] text-gray-400 mt-1.5 px-1 flex items-center gap-1">
+                            <template x-if="pending.status === 'sending'">
+                                <span class="flex items-center gap-1">
+                                    <svg class="w-2.5 h-2.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                                        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"
+                                            stroke-dasharray="31.4 31.4" stroke-linecap="round" />
+                                    </svg>
+                                    <span>جاري الإرسال...</span>
+                                </span>
+                            </template>
+                            <template x-if="pending.status === 'failed'">
+                                <button type="button" @click="retryPending(pending.clientId)"
+                                    class="text-error-500 font-medium cursor-pointer">
+                                    فشل الإرسال - اضغط لإعادة المحاولة
+                                </button>
+                            </template>
                         </span>
                     </div>
                 </template>
             </div>
 
-            <!-- حقل الإدخال -->
-            <div class="p-4 bg-white border-t border-gray-200 dark:border-gray-800 dark:bg-gray-900"
+            <!-- حقل الإدخال (غير حاجز - يفرغ فوراً بدون انتظار السيرفر) -->
+            <div wire:key="chat-input-box-{{ $selectedConversation->id }}" wire:ignore
+                class="p-4 bg-white border-t border-gray-200 dark:border-gray-800 dark:bg-gray-900"
                 x-data="{
-                    sendOptimistic() {
-                        const input = this.$refs.msgInput;
-                        const text = input.value.trim();
-                        if (!text) return;
-                        window.dispatchEvent(new CustomEvent('optimistic-message', { detail: { body: text } }));
+                    draft: '',
+                    submitInstant() {
+                        const text = this.draft.trim();
+                        if (!text) {
+                            this.$refs.msgInput.focus();
+                            return;
+                        }
+                        this.draft = '';
+                        this.$refs.msgInput.value = '';
+                        this.$refs.msgInput.focus();
+                        this.enqueueMessage(text, {{ (int) $selectedConversation->id }});
                     }
                 }">
-                <form wire:submit.prevent="sendMessage" @submit="sendOptimistic()"
+                <form @submit.prevent="submitInstant()"
                     class="flex relative gap-4 items-end mx-auto max-w-4xl">
                     <div class="relative flex-1">
-                        <input type="text" x-ref="msgInput" wire:model="newMessage"
+                        <input type="text" x-ref="msgInput" x-model="draft" autocomplete="off"
                             placeholder="اكتب رسالتك للعميل..."
                             class="w-full h-14 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-6 text-[14px] text-gray-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 dark:text-white transition-all shadow-sm" />
                     </div>

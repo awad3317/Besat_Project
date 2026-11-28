@@ -62,21 +62,32 @@ class Index extends Component
         $this->dispatch('scroll-to-bottom');
     }
 
-    public function sendMessage(): void
+    public function sendMessage(?string $body = null, ?string $clientId = null, ?int $conversationId = null): void
     {
-        if (trim($this->newMessage) === '' || !$this->selectedConversationId) {
+        $messageBody = trim((string) ($body ?? $this->newMessage));
+        $targetConversationId = (int) ($conversationId ?: $this->selectedConversationId);
+
+        if ($messageBody === '' || !$targetConversationId) {
+            if ($clientId) {
+                $this->dispatch('clear-pending', clientId: $clientId);
+            }
             return;
         }
+
         $admin = Auth::user();
+        if (!$admin) {
+            return;
+        }
+
         $message = Message::create([
-            'conversation_id' => $this->selectedConversationId,
-            'sender_type' => get_class($admin),
-            'sender_id' => $admin->id,
-            'type'=> 'text',
-            'body' => $this->newMessage,
+            'conversation_id' => $targetConversationId,
+            'sender_type'     => get_class($admin),
+            'sender_id'       => $admin->id,
+            'type'            => 'text',
+            'body'            => $messageBody,
         ]);
 
-        $conversation = Conversation::with(['user.devices', 'driver'])->find($this->selectedConversationId);
+        $conversation = Conversation::with(['user.devices', 'driver'])->find($targetConversationId);
 
         if ($conversation) {
             $tokens = [];
@@ -125,7 +136,7 @@ class Index extends Component
                             'type'            => 'support_chat',
                             'new_message'     => 'true',
                             'new_request'     => 'false',
-                            'conversation_id' => (string) $this->selectedConversationId,
+                            'conversation_id' => (string) $targetConversationId,
                             'message_id'      => (string) $message->id,
                         ]
                     );
@@ -135,10 +146,17 @@ class Index extends Component
             }
         }
 
-        broadcast(new MessageSent($message));
+        try {
+            broadcast(new MessageSent($message));
+        } catch (\Throwable $e) {
+            Log::warning("فشل بث حدث الرسالة #{$message->id}: " . $e->getMessage());
+        }
 
-        $this->newMessage = '';
-        $this->dispatch('clear-pending');
+        if ($body === null) {
+            $this->newMessage = '';
+        }
+
+        $this->dispatch('clear-pending', clientId: $clientId);
         $this->dispatch('scroll-to-bottom');
     }
 
