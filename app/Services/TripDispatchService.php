@@ -62,6 +62,12 @@ class TripDispatchService
                     'start_latitude'  => (string) $tripRequest->start_latitude,
                     'start_longitude' => (string) $tripRequest->start_longitude,
                     'start_address'   => (string) $tripRequest->start_address,
+                    'end_latitude'    => (string) $tripRequest->end_latitude,
+                    'end_longitude'   => (string) $tripRequest->end_longitude,
+                    'end_address'     => (string) $tripRequest->end_address,
+                    'distance_km'     => (string) $tripRequest->distance_km,
+                    'final_price'     => (string) $tripRequest->final_price,
+                    'wants_ac'        => (string) $tripRequest->wants_ac,
                 ];
 
                 foreach ($nearestDrivers as $driver) {
