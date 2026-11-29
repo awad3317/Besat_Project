@@ -52,6 +52,8 @@ class TripDispatchService
             $notifiedDrivers = collect();
 
             if ($nearestDrivers) {
+                $tripRequest->loadMissing('stops');
+
                 $title = 'طلب جديد';
                 $body  = 'يوجد طلب جديد في منطقتك، اضغط لقبول الطلب';
                 $data  = [
@@ -69,6 +71,17 @@ class TripDispatchService
                     'final_price'     => (string) $tripRequest->final_price,
                     'wants_ac'        => (string) $tripRequest->wants_ac,
                 ];
+
+                if ($tripRequest->stops && $tripRequest->stops->isNotEmpty()) {
+                    $stops = $tripRequest->stops->map(fn ($stop) => [
+                        'id'         => (int) $stop->id,
+                        'latitude'   => (float) $stop->latitude,
+                        'longitude'  => (float) $stop->longitude,
+                        'stop_order' => (int) $stop->stop_order,
+                    ])->values()->all();
+
+                    $data['stops'] = json_encode($stops, JSON_UNESCAPED_UNICODE);
+                }
 
                 foreach ($nearestDrivers as $driver) {
                     if (!empty($driver->device_token)) {
