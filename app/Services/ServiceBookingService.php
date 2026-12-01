@@ -6,6 +6,7 @@ use App\Models\ServiceBooking;
 use App\Models\ServiceBookingStop;
 use App\Repositories\ServiceBookingRepository;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ServiceBookingService
 {
@@ -36,7 +37,15 @@ class ServiceBookingService
 
         DB::commit();
 
-        return $booking->load('stops', 'vehicle');
+        $booking->load(['stops', 'vehicle', 'user:id,name,phone']);
+
+        try {
+            app(AdminNotificationService::class)->notifyNewServiceBooking($booking);
+        } catch (\Throwable $e) {
+            Log::error("Failed to notify admins for new ServiceBooking #{$booking->id}: " . $e->getMessage());
+        }
+
+        return $booking;
     }
 
     /**

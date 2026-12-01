@@ -25,10 +25,14 @@ class SpecialOrderController extends Controller
         try {
             $validated['user_id'] = auth('sanctum')->id();
             $validated['created_by'] = 'app';
-            // ارسال اشعار الى الداش بورد
-            //
-            //
             $specialOrder = $this->specialOrderRepository->store($validated);
+
+            try {
+                app(\App\Services\AdminNotificationService::class)->notifyNewSpecialOrder($specialOrder);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error("Failed to notify admins for SpecialOrder #{$specialOrder->id}: " . $e->getMessage());
+            }
+
             return ApiResponseClass::sendResponse($specialOrder, 'Special order created successfully');
         } catch (Exception $e) {
             return ApiResponseClass::sendError('Failed to create special order', $e->getMessage(), 500);

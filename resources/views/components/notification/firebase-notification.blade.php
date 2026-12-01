@@ -5,6 +5,7 @@
     message: '',
     url: '',
     isChat: false,
+    isBooking: false,
     showButtons: false,
     init() {
         window.firebaseNotificationReady = true;
@@ -18,6 +19,7 @@
         this.message = data.message || 'لديك إشعار';
         this.url = data.url || '';
         this.isChat = (data.type === 'support_chat' || data.new_message === 'true');
+        this.isBooking = (data.type === 'service_booking');
         this.showButtons = data.showButtons || false;
     },
     closeNotification() {
@@ -94,7 +96,7 @@
                                 <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                 <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
-                            <span x-text="isChat ? 'فتح المحادثة' : 'فتح الطلب'">فتح الطلب</span>
+                            <span x-text="isChat ? 'فتح المحادثة' : (isBooking ? 'فتح الحجز' : 'فتح الطلب')">فتح الطلب</span>
                         </button>
                         <button
                             type="button"

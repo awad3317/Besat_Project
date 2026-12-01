@@ -166,20 +166,10 @@ class ChatController extends Controller
             default    => mb_substr($message->body ?? '', 0, 50),
         };
 
-        // 1. إذا كانت المحادثة مع الدعم الفني -> إرسال الإشعار لمدراء الداشبورد عبر Firebase فقط
+        // 1. إذا كانت المحادثة مع الدعم الفني -> إرسال الإشعار لمدراء الداشبورد عبر WebSocket + جميع أجهزة المسؤولين في Firebase
         if ($conversation->type === 'support') {
-            $tokens = User::whereIn('type', ['admin', 'superAdmin'])
-                ->where('is_banned', false)
-                ->whereNotNull('fcm_token')
-                ->where('fcm_token', '!=', '')
-                ->pluck('fcm_token')
-                ->unique()
-                ->values()
-                ->all();
-
-            if (empty($tokens)) {
-                return;
-            }
+            $adminNotifService = app(\App\Services\AdminNotificationService::class);
+            $tokens = $adminNotifService->getAllAdminFcmTokens();
 
             $isDriver = $sender instanceof Driver;
             $senderLabel = $isDriver
@@ -187,11 +177,32 @@ class ChatController extends Controller
                 : 'العميل ' . ($sender->name ?? 'مستخدم');
             $tab = $isDriver ? 'drivers' : 'clients';
 
-            $title = 'رسالة دعم فني جديدة';
-            $body  = $senderLabel . ': ' . $previewText;
-            $url   = route('chats.index', ['c' => $conversation->id, 'tab' => $tab]);
+            $title   = 'رسالة دعم فني جديدة';
+            $body    = $senderLabel . ': ' . $previewText;
+            $url     = route('chats.index', ['c' => $conversation->id, 'tab' => $tab]);
+            $alertId = 'support_msg_' . $message->id;
+
+            try {
+                broadcast(new \App\Events\AdminDashboardAlert([
+                    'alert_id'        => $alertId,
+                    'title'           => $title,
+                    'message'         => $body,
+                    'url'             => $url,
+                    'type'            => 'support_chat',
+                    'new_message'     => 'true',
+                    'new_request'     => 'false',
+                    'conversation_id' => (string) $conversation->id,
+                ]));
+            } catch (\Throwable $e) {
+                Log::warning('Support chat AdminDashboardAlert broadcast failed: ' . $e->getMessage());
+            }
+
+            if (empty($tokens)) {
+                return;
+            }
 
             $notificationData = [
+                'alert_id'        => $alertId,
                 'type'            => 'support_chat',
                 'new_message'     => 'true',
                 'new_request'     => 'false',
@@ -209,6 +220,10 @@ class ChatController extends Controller
                         data: $notificationData
                     );
                 } catch (\Throwable $e) {
+                    $msg = strtolower($e->getMessage());
+                    if (str_contains($msg, 'not-registered') || str_contains($msg, 'unregistered') || str_contains($msg, 'not found')) {
+                        $adminNotifService->pruneInvalidToken($token);
+                    }
                     Log::warning("فشل إرسال إشعار دعم فني FCM للتوكن {$token}: " . $e->getMessage());
                 }
             }

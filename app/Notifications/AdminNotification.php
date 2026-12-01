@@ -14,6 +14,7 @@ class AdminNotification extends Notification
     protected string $title;
     protected string $body;
     protected ?string $url;
+    protected array $extra;
 
     /**
      * Create a new notification instance.
@@ -22,12 +23,14 @@ class AdminNotification extends Notification
         ?TripRequest $tripRequest = null,
         string $title = 'طلب رحلة جديد',
         string $body = 'يوجد طلب رحلة جديد بانتظار التعيين اليدوي.',
-        ?string $url = null
+        ?string $url = null,
+        array $extra = []
     ) {
         $this->tripRequest = $tripRequest;
         $this->title = $title;
         $this->body = $body;
         $this->url = $url ?? ($tripRequest ? route('request.show', $tripRequest->id) : route('request.index'));
+        $this->extra = $extra;
     }
 
     /**
@@ -52,7 +55,7 @@ class AdminNotification extends Notification
 
     public function toDatabase(object $notifiable): array
     {
-        return [
+        return array_merge([
             'request_id'    => $this->tripRequest?->id,
             'title'         => $this->title,
             'body'          => $this->body,
@@ -61,6 +64,6 @@ class AdminNotification extends Notification
             'final_price'   => $this->tripRequest?->final_price,
             'url'           => $this->url,
             'type'          => 'manual_dispatch_request',
-        ];
+        ], $this->extra);
     }
 }

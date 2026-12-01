@@ -35,7 +35,50 @@
         };
 
         const vapidKey = "{{ config('services.firebase.vapid_key', '') }}";
-        const TOKEN_STORAGE_KEY = 'fcm_token_stored';
+        const TOKEN_STORAGE_KEY = 'fcm_token_stored_{{ auth()->id() }}';
+        const SESSION_SYNC_KEY = 'fcm_session_synced_{{ auth()->id() }}';
+        window.__seenAdminAlertIds = window.__seenAdminAlertIds || new Set();
+
+        function playAdminAlertSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+
+                [880, 1174.66].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.14 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.28);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.3);
+                });
+            } catch (e) {}
+        }
+
+        function showNativeDesktopAlert(data) {
+            try {
+                if (!('Notification' in window) || Notification.permission !== 'granted') return;
+                if (!document.hidden && document.hasFocus()) return;
+
+                const n = new Notification(data.title || 'إشعار جديد', {
+                    body: data.message || 'لديك إشعار جديد في لوحة التحكم',
+                    icon: '/tailadmin/build/src/images/user/Busat.png',
+                    tag: data.alert_id || undefined
+                });
+                n.onclick = function () {
+                    window.focus();
+                    if (data.url) window.location.href = data.url;
+                    n.close();
+                };
+            } catch (e) {}
+        }
 
         function isFirebaseLoaded() {
             return (typeof firebase !== 'undefined' && typeof firebase.initializeApp !== 'undefined' && typeof firebase.messaging !== 'undefined');
@@ -95,12 +138,8 @@
             }
         }
 
+        // جلب التوكن الفعلي من Firebase دائماً لضمان عدم بقاء توكن قديم منتهي الصلاحية في المتصفح
         async function processToken(messaging, registration) {
-            const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
-            if (storedToken && await validateToken(storedToken)) {
-                return storedToken;
-            }
-            localStorage.removeItem(TOKEN_STORAGE_KEY);
             return await getNewToken(messaging, registration);
         }
 
@@ -108,30 +147,19 @@
             try {
                 const token = await messaging.getToken({ vapidKey: vapidKey, serviceWorkerRegistration: registration });
                 if (token) {
-                    localStorage.setItem(TOKEN_STORAGE_KEY, token);
-                    await sendTokenToServer(token);
+                    const lastSynced = sessionStorage.getItem(SESSION_SYNC_KEY);
+                    const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+                    if (token !== storedToken || token !== lastSynced) {
+                        await sendTokenToServer(token);
+                        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+                        sessionStorage.setItem(SESSION_SYNC_KEY, token);
+                    }
                     return token;
                 }
             } catch (error) {
                 console.error('❌ خطأ في الحصول على التوكن:', error);
             }
             return null;
-        }
-
-        async function validateToken(token) {
-            try {
-                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-                const response = await fetch("{{ route('firebase.validate-token') }}", {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                    body: JSON.stringify({ token: token })
-                });
-                if (response.ok) {
-                    const data = await response.json();
-                    return data.valid === true;
-                }
-            } catch (error) {}
-            return false;
         }
 
         async function sendTokenToServer(token) {
@@ -150,19 +178,23 @@
             if (messageListenerSetup) return;
             messaging.onMessage(function (payload) {
                 let data = payload.notification ? {
+                    alert_id: payload.data?.alert_id || '',
                     title: payload.notification.title || 'إشعار جديد',
                     message: payload.notification.body || 'لديك إشعار',
                     url: payload.data?.url || '',
                     request_id: payload.data?.request_id || '',
+                    booking_id: payload.data?.booking_id || '',
                     type: payload.data?.type || '',
                     new_message: payload.data?.new_message || 'false',
                     conversation_id: payload.data?.conversation_id || '',
                     showButtons: payload.data?.showButtons === 'true' || false
                 } : {
+                    alert_id: payload.data?.alert_id || '',
                     title: payload.data?.title || 'إشعار جديد',
-                    message: payload.data?.body || 'لديك إشعار',
+                    message: payload.data?.body || payload.data?.message || 'لديك إشعار',
                     url: payload.data?.url || '',
                     request_id: payload.data?.request_id || '',
+                    booking_id: payload.data?.booking_id || '',
                     type: payload.data?.type || '',
                     new_message: payload.data?.new_message || 'false',
                     conversation_id: payload.data?.conversation_id || '',
@@ -175,6 +207,21 @@
 
         function triggerEvent(data) {
             try {
+                const dedupeKey = data.alert_id || ((data.type || '') + ':' + (data.request_id || data.booking_id || '') + ':' + (data.title || '') + ':' + (data.message || ''));
+                if (dedupeKey && window.__seenAdminAlertIds.has(dedupeKey)) {
+                    return;
+                }
+                if (dedupeKey) {
+                    window.__seenAdminAlertIds.add(dedupeKey);
+                    if (window.__seenAdminAlertIds.size > 200) {
+                        const firstKey = window.__seenAdminAlertIds.values().next().value;
+                        window.__seenAdminAlertIds.delete(firstKey);
+                    }
+                }
+
+                playAdminAlertSound();
+                showNativeDesktopAlert(data);
+
                 const event = new CustomEvent('show-firebase-notification', { detail: data });
                 window.dispatchEvent(event);
             } catch (e) {}
@@ -249,6 +296,28 @@
                 }
             };
         }
+
+        // 3. الاشتراك الفوري بقناة إشعارات الداشبورد عبر WebSockets (يضمن وصول الإشعار حتى لو تعطل Firebase في المتصفح)
+        try {
+            const adminAlertChannel = window.pusher.subscribe('admin.notifications');
+            const handleRealtimeAdminAlert = function (payload) {
+                if (!payload) return;
+                triggerEvent({
+                    alert_id: payload.alert_id || '',
+                    title: payload.title || 'إشعار جديد',
+                    message: payload.message || payload.body || 'لديك إشعار جديد',
+                    url: payload.url || '',
+                    request_id: payload.request_id || '',
+                    booking_id: payload.booking_id || '',
+                    type: payload.type || '',
+                    new_message: payload.new_message || 'false',
+                    conversation_id: payload.conversation_id || '',
+                    showButtons: false
+                });
+            };
+            adminAlertChannel.bind('admin.alert', handleRealtimeAdminAlert);
+            adminAlertChannel.bind('App\\Events\\AdminDashboardAlert', handleRealtimeAdminAlert);
+        } catch (e) {}
 
         console.log('📡 تم تجهيز اتصالات WebSockets و Echo بنجاح بدون تعارض مع Livewire');
     </script>
