@@ -1,7 +1,17 @@
-{{-- نافذة إلغاء الرحلة مع إدخال السبب --}}
+@props([
+    'modalName' => 'cancel-request-modal',
+    'itemId' => null,
+    'title' => 'تأكيد إلغاء الرحلة',
+    'description' => 'يرجى توضيح سبب إلغاء هذه الرحلة.',
+    'placeholder' => 'اكتب سبب إلغاء الرحلة هنا...',
+    'submitAction' => 'cancelRequest',
+    'reasonModel' => 'cancellationReason',
+])
+
+{{-- نافذة موحدة لتأكيد الإلغاء مع إدخال السبب --}}
 <div x-data="{ show: false }"
-    x-on:open-modal.window="if ($event.detail == 'cancel-request-modal' || $event.detail?.[0] == 'cancel-request-modal') { show = true; }"
-    x-on:close-modal.window="if ($event.detail == 'cancel-request-modal' || $event.detail?.[0] == 'cancel-request-modal') { show = false; }"
+    x-on:open-modal.window="if ($event.detail == '{{ $modalName }}' || $event.detail?.[0] == '{{ $modalName }}') { show = true; }"
+    x-on:close-modal.window="if ($event.detail == '{{ $modalName }}' || $event.detail?.[0] == '{{ $modalName }}') { show = false; }"
     x-on:keydown.escape.window="show = false"
     x-show="show"
     class="fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-4 modal"
@@ -38,25 +48,25 @@
             </div>
 
             <h4 class="mb-2 text-lg font-semibold text-gray-800 dark:text-white/90">
-                تأكيد إلغاء الرحلة #{{ $cancellingRequestId }}
+                {{ $title }}@if ($itemId) #{{ $itemId }}@endif
             </h4>
 
             <p class="mb-5 text-sm text-gray-500 dark:text-gray-400">
-                يرجى توضيح سبب إلغاء هذه الرحلة.
+                {{ $description }}
             </p>
         </div>
 
-        <form wire:submit.prevent="cancelRequest" class="flex flex-col gap-4">
+        <form wire:submit.prevent="{{ $submitAction }}" class="flex flex-col gap-4">
             <div>
                 <label class="mb-1.5 block text-right text-sm font-medium text-gray-700 dark:text-gray-400">
                     سبب الإلغاء <span class="text-error-500">*</span>
                 </label>
 
-                <textarea wire:model="cancellationReason" rows="3"
-                    placeholder="اكتب سبب إلغاء الرحلة هنا..."
+                <textarea wire:model="{{ $reasonModel }}" rows="3"
+                    placeholder="{{ $placeholder }}"
                     class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-right text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-error-300 focus:outline-hidden focus:ring-3 focus:ring-error-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-error-800"></textarea>
 
-                @error('cancellationReason')
+                @error($reasonModel)
                     <span class="mt-1 block text-right text-xs font-medium text-error-500">{{ $message }}</span>
                 @enderror
             </div>
@@ -67,10 +77,10 @@
                     تراجع
                 </button>
 
-                <button type="submit" wire:loading.attr="disabled"
+                <button type="submit" wire:loading.attr="disabled" wire:target="{{ $submitAction }}"
                     class="cancel-confirm-btn flex-1 cursor-pointer rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition">
-                    <span wire:loading.remove wire:target="cancelRequest">تأكيد الإلغاء</span>
-                    <span wire:loading wire:target="cancelRequest">جاري الإلغاء...</span>
+                    <span wire:loading.remove wire:target="{{ $submitAction }}">تأكيد الإلغاء</span>
+                    <span wire:loading wire:target="{{ $submitAction }}">جاري الإلغاء...</span>
                 </button>
             </div>
         </form>

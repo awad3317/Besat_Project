@@ -418,7 +418,15 @@
     @endunless
 
     @include('livewire.request.assign-driver-modal')
-    @include('livewire.request.cancel-request-modal')
+    <x-modals.cancel-modal
+        modal-name="cancel-request-modal"
+        :item-id="$cancellingRequestId"
+        title="تأكيد إلغاء الرحلة"
+        description="يرجى توضيح سبب إلغاء هذه الرحلة."
+        placeholder="اكتب سبب إلغاء الرحلة هنا..."
+        submit-action="cancelRequest"
+        reason-model="cancellationReason"
+    />
 
     {{-- موديل تأكيد تغيير نوع المركبة مع مؤشر التحميل وتحديث الصفحة --}}
     <div x-data="{
