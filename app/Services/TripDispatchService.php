@@ -57,6 +57,10 @@ class TripDispatchService
             if ($nearestDrivers) {
                 $tripRequest->loadMissing('stops');
 
+                $tripDatetime = $tripRequest->trip_datetime instanceof \DateTimeInterface
+                    ? $tripRequest->trip_datetime->format('Y-m-d H:i:s')
+                    : (string) ($tripRequest->trip_datetime ?? '');
+
                 $title = 'طلب جديد';
                 $body  = 'يوجد طلب جديد في منطقتك، اضغط لقبول الطلب';
                 $data  = [
@@ -73,6 +77,7 @@ class TripDispatchService
                     'distance_km'     => (string) $tripRequest->distance_km,
                     'final_price'     => (string) $tripRequest->final_price,
                     'wants_ac'        => (string) $tripRequest->wants_ac,
+                    'trip_datetime'   => $tripDatetime,
                 ];
 
                 if ($tripRequest->stops && $tripRequest->stops->isNotEmpty()) {
