@@ -46,6 +46,118 @@
         .dark #map {
             border-color: #4b5563;
         }
+
+        .request-chat-scroll {
+            max-height: 460px;
+            overflow-y: auto;
+        }
+
+        .request-chat-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .request-chat-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .request-chat-scroll::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.35);
+            border-radius: 9999px;
+        }
+
+        .request-chat-body {
+            background-color: #f9fafb;
+        }
+
+        .dark .request-chat-body {
+            background-color: rgba(16, 24, 40, 0.45);
+        }
+
+        .request-chat-bubble {
+            max-width: 82%;
+            line-height: 1.65;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+
+        @media (min-width: 640px) {
+            .request-chat-bubble {
+                max-width: 72%;
+            }
+        }
+
+        .request-chat-image {
+            max-height: 240px;
+            max-width: 100%;
+            object-fit: cover;
+            border-radius: 0.5rem;
+        }
+
+        .request-chat-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            flex-shrink: 0;
+        }
+
+        .request-chat-time {
+            font-size: 11px;
+        }
+
+        .request-chat-badge-sm {
+            font-size: 10px;
+            padding: 2px 6px;
+        }
+
+        .request-chat-empty {
+            padding: 2.5rem 1rem;
+        }
+
+        .request-chat-bubble-driver {
+            background-color: #dc6803;
+            color: #ffffff;
+            border-radius: 1rem 1rem 1rem 0.25rem;
+            box-shadow: 0 4px 12px rgba(220, 104, 3, 0.18);
+        }
+
+        .request-chat-bubble-customer {
+            background-color: #ffffff;
+            color: #1d2939;
+            border: 1px solid #e4e7ec;
+            border-radius: 1rem 1rem 0.25rem 1rem;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+        }
+
+        .dark .request-chat-bubble-customer {
+            background-color: #1d2939;
+            color: rgba(255, 255, 255, 0.9);
+            border-color: #344054;
+        }
+
+        .request-chat-divider-pill {
+            background-color: #ffffff;
+            color: #667085;
+            border: 1px solid #e4e7ec;
+        }
+
+        .dark .request-chat-divider-pill {
+            background-color: #1d2939;
+            color: #98a2b3;
+            border-color: #344054;
+        }
+
+        .request-chat-driver-change {
+            background-color: #fffaeb;
+            color: #dc6803;
+            border: 1px solid #fedf89;
+        }
+
+        .dark .request-chat-driver-change {
+            background-color: rgba(220, 104, 3, 0.15);
+            color: #fdb022;
+            border-color: rgba(220, 104, 3, 0.3);
+        }
     </style>
 @endsection
 
@@ -476,6 +588,227 @@
                         <p class="text-gray-600 dark:text-gray-300">{{ $request->notes }}</p>
                     </div>
                 @endif
+
+                <!-- محادثة السائق والعميل -->
+                @php
+                    $chatMessages = $chatMessages ?? collect();
+                    $participatingDriverIds = $chatMessages
+                        ->filter(fn ($m) => $m->sender_type === \App\Models\Driver::class || $m->sender_type === 'driver')
+                        ->pluck('sender_id')
+                        ->filter()
+                        ->unique()
+                        ->values();
+                    $hasMultipleDrivers = $participatingDriverIds->count() > 1;
+                    $hasOpenChat = $request->conversations->contains('status', 'open');
+                @endphp
+                <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                    <!-- ترويسة المحادثة -->
+                    <div class="flex flex-wrap gap-3 justify-between items-center px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+                        <div class="flex gap-3 items-center">
+                            <div class="flex justify-center items-center w-10 h-10 bg-gray-100 rounded-lg dark:bg-gray-800 shrink-0">
+                                <svg width="22" height="22" fill="none" stroke="#dc6803" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">محادثة السائق والعميل</h3>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">
+                                    سجل الرسائل المتبادلة داخل هذا الطلب
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 items-center">
+                            @if ($hasMultipleDrivers)
+                                <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400">
+                                    شارك {{ $participatingDriverIds->count() }} سائقين
+                                </span>
+                            @endif
+
+                            @if ($request->conversations->isNotEmpty())
+                                <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full {{ $hasOpenChat ? 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' }}">
+                                    {{ $hasOpenChat ? 'مفتوحة' : 'مغلقة' }}
+                                </span>
+                            @endif
+
+                            <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400">
+                                {{ $chatMessages->count() }} رسالة
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- دليل الأطراف -->
+                    @if ($chatMessages->isNotEmpty())
+                        <div class="flex flex-wrap gap-4 justify-between items-center px-6 py-2.5 text-xs border-b border-gray-100 dark:border-gray-800 text-gray-500 dark:text-gray-400">
+                            <div class="flex gap-2 items-center">
+                                <span class="request-chat-dot bg-gray-400"></span>
+                                <span>العميل: <strong class="font-medium text-gray-800 dark:text-white/90">{{ $request->user?->name ?? 'عميل محذوف' }}</strong></span>
+                            </div>
+                            <div class="flex gap-2 items-center">
+                                <span class="request-chat-dot bg-brand-500"></span>
+                                <span>السائق الحالي: <strong class="font-medium text-gray-800 dark:text-white/90">{{ $request->driver?->name ?? 'غير معيّن' }}</strong></span>
+                            </div>
+                        </div>
+                    @endif
+
+                    <!-- محتوى الرسائل -->
+                    <div class="p-6 request-chat-body request-chat-scroll">
+                        @if ($chatMessages->isNotEmpty())
+                            @php
+                                $lastDate = null;
+                                $lastDriverId = null;
+                            @endphp
+
+                            <div class="flex flex-col gap-4">
+                                @foreach ($chatMessages as $msg)
+                                    @php
+                                        $msgDate = $msg->created_at?->format('Y-m-d');
+                                        $isDriverMsg = $msg->sender_type === \App\Models\Driver::class || $msg->sender_type === 'driver';
+                                        $isCustomerMsg = $msg->sender_type === \App\Models\User::class && (int) $msg->sender_id === (int) ($request->user_id ?? 0);
+
+                                        $driverName = null;
+                                        $driverIdForLink = null;
+                                        $isPreviousDriver = false;
+
+                                        if ($isDriverMsg) {
+                                            $driverName = $msg->sender?->name ?? $msg->conversation?->driver?->name ?? ('سائق #' . $msg->sender_id);
+                                            $driverIdForLink = $msg->sender_id ?: $msg->conversation?->driver_id;
+                                            $isPreviousDriver = $request->driver_id && $driverIdForLink && ((int) $driverIdForLink !== (int) $request->driver_id);
+                                        }
+
+                                        $customerName = $msg->sender?->name ?? $request->user?->name ?? 'العميل';
+                                        $showDriverChangedNotice = $isDriverMsg && $lastDriverId !== null && $driverIdForLink && ((int) $lastDriverId !== (int) $driverIdForLink);
+
+                                        if ($isDriverMsg && $driverIdForLink) {
+                                            $lastDriverId = (int) $driverIdForLink;
+                                        }
+                                    @endphp
+
+                                    {{-- فاصل التاريخ --}}
+                                    @if ($msgDate && $msgDate !== $lastDate)
+                                        @php $lastDate = $msgDate; @endphp
+                                        <div class="flex justify-center my-1">
+                                            <span class="px-3 py-1 text-xs font-medium rounded-full request-chat-divider-pill" dir="ltr">
+                                                {{ $msgDate }}
+                                            </span>
+                                        </div>
+                                    @endif
+
+                                    {{-- تنبيه عند تغيّر السائق أثناء المحادثة --}}
+                                    @if ($showDriverChangedNotice)
+                                        <div class="flex justify-center my-1">
+                                            <span class="inline-flex gap-1.5 items-center px-3 py-1 text-xs font-medium rounded-full request-chat-driver-change">
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                </svg>
+                                                <span>تغيّر السائق إلى: {{ $driverName }}</span>
+                                            </span>
+                                        </div>
+                                    @endif
+
+                                    {{-- صف الرسالة: العميل يمين (items-start) والسائق يسار (items-end) --}}
+                                    <div class="flex flex-col {{ $isDriverMsg ? 'items-end' : 'items-start' }} max-w-full">
+                                        <div class="request-chat-bubble {{ $isDriverMsg ? 'request-chat-bubble-driver' : 'request-chat-bubble-customer' }} px-4 py-3">
+                                            @if ($msg->type === 'image' && $msg->attachment_path)
+                                                <a href="{{ url($msg->attachment_path) }}" target="_blank" class="block">
+                                                    <img src="{{ url($msg->attachment_path) }}"
+                                                        alt="صورة مرفقة"
+                                                        loading="lazy"
+                                                        class="request-chat-image" />
+                                                </a>
+                                                @if ($msg->body)
+                                                    <p class="mt-2 text-sm" dir="auto">{{ $msg->body }}</p>
+                                                @endif
+                                            @elseif ($msg->type === 'audio' && $msg->attachment_path)
+                                                <audio controls class="max-w-full" style="height: 36px;">
+                                                    <source src="{{ url($msg->attachment_path) }}">
+                                                </audio>
+                                                @if ($msg->body)
+                                                    <p class="mt-2 text-sm" dir="auto">{{ $msg->body }}</p>
+                                                @endif
+                                            @elseif ($msg->type === 'location')
+                                                @php
+                                                    $locLat = $msg->metadata['latitude'] ?? $msg->metadata['lat'] ?? null;
+                                                    $locLng = $msg->metadata['longitude'] ?? $msg->metadata['lng'] ?? null;
+                                                @endphp
+                                                <div class="flex flex-col gap-1.5">
+                                                    <div class="flex gap-1.5 items-center text-sm font-medium">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                        </svg>
+                                                        <span>{{ $msg->body ?: 'مشاركة موقع' }}</span>
+                                                    </div>
+                                                    @if ($locLat && $locLng)
+                                                        <a href="https://maps.google.com/?q={{ $locLat }},{{ $locLng }}"
+                                                            target="_blank"
+                                                            class="text-xs underline">
+                                                            فتح الموقع في الخريطة
+                                                        </a>
+                                                    @endif
+                                                </div>
+                                            @else
+                                                <p class="text-sm" dir="auto">{{ $msg->body }}</p>
+                                            @endif
+                                        </div>
+
+                                        {{-- بيانات المرسل (اسم السائق تحت رسائله) والوقت --}}
+                                        <div class="flex flex-wrap gap-1.5 items-center mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                                            @if ($isDriverMsg)
+                                                <span class="inline-flex gap-1 items-center font-medium text-brand-500">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                                    </svg>
+                                                    @if ($driverIdForLink)
+                                                        <a href="{{ route('drivers.show', $driverIdForLink) }}">
+                                                            {{ $driverName }}
+                                                        </a>
+                                                    @else
+                                                        <span>{{ $driverName }}</span>
+                                                    @endif
+                                                </span>
+                                                @if ($isPreviousDriver)
+                                                    <span class="request-chat-badge-sm font-medium rounded bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400">
+                                                        سائق سابق
+                                                    </span>
+                                                @endif
+                                            @elseif ($isCustomerMsg)
+                                                <span class="font-medium text-gray-700 dark:text-gray-400">
+                                                    {{ $customerName }}
+                                                </span>
+                                                <span class="request-chat-time text-gray-400">(العميل)</span>
+                                            @else
+                                                <span class="font-medium text-gray-700 dark:text-gray-400">
+                                                    {{ $msg->sender?->name ?? 'الإدارة' }}
+                                                </span>
+                                            @endif
+
+                                            <span>·</span>
+
+                                            <span class="request-chat-time text-gray-400">
+                                                {{ $msg->created_at?->format('h:i') }}
+                                                {{ $msg->created_at?->format('A') == 'AM' ? 'صباحاً' : 'مساءً' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="flex flex-col justify-center items-center text-center request-chat-empty">
+                                <div class="flex justify-center items-center mb-3 w-12 h-12 rounded-full bg-gray-100 text-gray-400 dark:bg-gray-800">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                    </svg>
+                                </div>
+                                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">
+                                    لا توجد محادثة بين السائق والعميل لهذا الطلب حتى الآن
+                                </p>
+                            </div>
+                        @endif
+                    </div>
+                </div>
 
             </div>
 

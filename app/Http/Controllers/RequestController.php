@@ -241,8 +241,38 @@ class RequestController extends Controller
             'surcharges',
             'discountCode',
             'stops',
+            'conversations' => fn ($query) => $query
+                ->where('type', 'request')
+                ->with([
+                    'driver:id,name,driver_image,phone',
+                    'messages' => fn ($msgQuery) => $msgQuery
+                        ->with([
+                            'sender' => function (\Illuminate\Database\Eloquent\Relations\MorphTo $morphTo) {
+                                $morphTo->constrain([
+                                    \App\Models\User::class => fn ($q) => $q->withTrashed(),
+                                ]);
+                            },
+                        ])
+                        ->orderBy('created_at', 'asc')
+                        ->orderBy('id', 'asc'),
+                ])
+                ->orderBy('created_at', 'asc'),
         ]);
-        return view('pages.request.show', compact('request'));
+
+        $chatMessages = $request->conversations
+            ->flatMap(function ($conversation) {
+                return $conversation->messages->map(function ($message) use ($conversation) {
+                    $message->setRelation('conversation', $conversation);
+                    return $message;
+                });
+            })
+            ->sortBy([
+                ['created_at', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->values();
+
+        return view('pages.request.show', compact('request', 'chatMessages'));
     }
 
     /**
