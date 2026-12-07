@@ -88,7 +88,7 @@
 
           <!-- Menu Item Chat -->
           @php
-            $unreadChatMessagesCount = (int) \App\Models\Conversation::sum('participant_unread_count');
+            $unreadChatMessagesCount = (int) \App\Models\Conversation::where('type', 'support')->sum('participant_unread_count');
           @endphp
           <li x-data="{
                 unreadCount: {{ $unreadChatMessagesCount }},

@@ -36,21 +36,28 @@ class Index extends Component
 
     public function selectConversation($id): void
     {
-        $this->selectedConversationId = (int) $id;
+        $conv = Conversation::where('type', 'support')
+            ->select(['id', 'user_id', 'driver_id', 'type', 'participant_unread_count'])
+            ->find($id);
 
-        $conv = Conversation::select(['id', 'user_id', 'driver_id', 'type', 'participant_unread_count'])->find($id);
+        if (!$conv) {
+            $this->selectedConversationId = null;
+            return;
+        }
+
+        $this->selectedConversationId = (int) $conv->id;
         $unreadCount = (int) ($conv->participant_unread_count ?? 0);
 
-        if ($conv) {
-            $this->activeTab = ($conv->driver_id && !$conv->user_id) ? 'drivers' : 'clients';
-        }
+        $this->activeTab = ($conv->driver_id && !$conv->user_id) ? 'drivers' : 'clients';
 
         // تحديث مباشر بدون جلب السجل كاملاً
         // استخدام DB::raw('updated_at') لمنع تغيير وقت التحديث، وبالتالي عدم قفز المحادثة لأعلى القائمة
-        Conversation::where('id', $id)->update([
-            'participant_unread_count' => 0,
-            'updated_at' => \Illuminate\Support\Facades\DB::raw('updated_at')
-        ]);
+        Conversation::where('id', $conv->id)
+            ->where('type', 'support')
+            ->update([
+                'participant_unread_count' => 0,
+                'updated_at' => \Illuminate\Support\Facades\DB::raw('updated_at')
+            ]);
 
         if ($unreadCount > 0) {
             $this->dispatch('chat-messages-read', count: $unreadCount);
@@ -79,6 +86,17 @@ class Index extends Component
             return;
         }
 
+        $conversation = Conversation::where('type', 'support')
+            ->with(['user.devices', 'driver'])
+            ->find($targetConversationId);
+
+        if (!$conversation) {
+            if ($clientId) {
+                $this->dispatch('clear-pending', clientId: $clientId);
+            }
+            return;
+        }
+
         $message = Message::create([
             'conversation_id' => $targetConversationId,
             'sender_type'     => get_class($admin),
@@ -86,8 +104,6 @@ class Index extends Component
             'type'            => 'text',
             'body'            => $messageBody,
         ]);
-
-        $conversation = Conversation::with(['user.devices', 'driver'])->find($targetConversationId);
 
         if ($conversation) {
             $tokens = [];
@@ -165,7 +181,9 @@ class Index extends Component
         if (!$this->selectedConversationId) return;
 
         $convId = $this->selectedConversationId;
-        Conversation::where('id', $convId)->update(['status' => 'closed']);
+        Conversation::where('id', $convId)
+            ->where('type', 'support')
+            ->update(['status' => 'closed']);
 
         ActivityLog::log('update', 'Conversation', "تم إغلاق المحادثة رقم #{$convId}", $convId);
 
@@ -180,6 +198,7 @@ class Index extends Component
     public function render()
     {
         $baseQuery = fn () => Conversation::query()
+            ->where('type', 'support')
             ->select(['id', 'user_id', 'driver_id', 'type', 'last_message_id', 'last_message_at', 'participant_unread_count', 'updated_at'])
             ->with([
                 'user:id,name,phone',
@@ -198,15 +217,20 @@ class Index extends Component
         $messages = [];
 
         if ($this->selectedConversationId) {
-            $selectedConversation = Conversation::select(['id', 'user_id', 'driver_id', 'type'])
+            $selectedConversation = Conversation::where('type', 'support')
+                ->select(['id', 'user_id', 'driver_id', 'type'])
                 ->with(['user:id,name', 'driver:id,name,driver_image'])
                 ->find($this->selectedConversationId);
 
-            $messages = Message::where('conversation_id', $this->selectedConversationId)
-                ->select(['id', 'conversation_id', 'sender_type', 'sender_id', 'body', 'created_at'])
-                ->with('sender:id,name')
-                ->orderBy('created_at', 'asc')
-                ->get();
+            if ($selectedConversation) {
+                $messages = Message::where('conversation_id', $selectedConversation->id)
+                    ->select(['id', 'conversation_id', 'sender_type', 'sender_id', 'body', 'created_at'])
+                    ->with('sender:id,name')
+                    ->orderBy('created_at', 'asc')
+                    ->get();
+            } else {
+                $this->selectedConversationId = null;
+            }
         }
 
         $clientsUnread = $clientConversations->where('participant_unread_count', '>', 0)->count();

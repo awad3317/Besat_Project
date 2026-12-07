@@ -66,15 +66,30 @@
         }
 
         .request-chat-body {
-            background-color: #f9fafb;
+            background-color: rgba(249, 250, 251, 0.5);
+            direction: rtl;
         }
 
         .dark .request-chat-body {
-            background-color: rgba(16, 24, 40, 0.45);
+            background-color: rgba(16, 24, 40, 0.4);
+        }
+
+        .request-chat-row-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            width: 100%;
+        }
+
+        .request-chat-row-left {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            width: 100%;
         }
 
         .request-chat-bubble {
-            max-width: 82%;
+            max-width: 85%;
             line-height: 1.65;
             word-break: break-word;
             overflow-wrap: anywhere;
@@ -82,7 +97,7 @@
 
         @media (min-width: 640px) {
             .request-chat-bubble {
-                max-width: 72%;
+                max-width: 75%;
             }
         }
 
@@ -114,24 +129,26 @@
             padding: 2.5rem 1rem;
         }
 
-        .request-chat-bubble-driver {
+        /* اليسار: السائق (أو ممثل الخدمة) بنفس اللون البرتقالي لمحادثة خدمة العملاء */
+        .request-chat-bubble-left {
             background-color: #dc6803;
             color: #ffffff;
-            border-radius: 1rem 1rem 1rem 0.25rem;
-            box-shadow: 0 4px 12px rgba(220, 104, 3, 0.18);
+            border-radius: 0.25rem 1rem 1rem 1rem;
+            box-shadow: 0 4px 6px -1px rgba(220, 104, 3, 0.2), 0 2px 4px -2px rgba(220, 104, 3, 0.15);
         }
 
-        .request-chat-bubble-customer {
+        /* اليمين: العميل بنفس لون فقاعة العميل في محادثة خدمة العملاء */
+        .request-chat-bubble-right {
             background-color: #ffffff;
             color: #1d2939;
-            border: 1px solid #e4e7ec;
-            border-radius: 1rem 1rem 0.25rem 1rem;
-            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+            border: 1px solid #f2f4f7;
+            border-radius: 1rem 0.25rem 1rem 1rem;
+            box-shadow: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
         }
 
-        .dark .request-chat-bubble-customer {
+        .dark .request-chat-bubble-right {
             background-color: #1d2939;
-            color: rgba(255, 255, 255, 0.9);
+            color: #ffffff;
             border-color: #344054;
         }
 
@@ -664,8 +681,12 @@
                                 @foreach ($chatMessages as $msg)
                                     @php
                                         $msgDate = $msg->created_at?->format('Y-m-d');
+                                        $customerUserId = $request->user_id ?? $msg->conversation?->user_id;
                                         $isDriverMsg = $msg->sender_type === \App\Models\Driver::class || $msg->sender_type === 'driver';
-                                        $isCustomerMsg = $msg->sender_type === \App\Models\User::class && (int) $msg->sender_id === (int) ($request->user_id ?? 0);
+                                        $isCustomerMsg = !$isDriverMsg
+                                            && ($msg->sender_type === \App\Models\User::class || $msg->sender_type === 'user')
+                                            && $customerUserId !== null
+                                            && ((int) $msg->sender_id === (int) $customerUserId);
 
                                         $driverName = null;
                                         $driverIdForLink = null;
@@ -699,7 +720,7 @@
                                     @if ($showDriverChangedNotice)
                                         <div class="flex justify-center my-1">
                                             <span class="inline-flex gap-1.5 items-center px-3 py-1 text-xs font-medium rounded-full request-chat-driver-change">
-                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                                                 </svg>
                                                 <span>تغيّر السائق إلى: {{ $driverName }}</span>
@@ -707,9 +728,9 @@
                                         </div>
                                     @endif
 
-                                    {{-- صف الرسالة: العميل يمين (items-start) والسائق يسار (items-end) --}}
-                                    <div class="flex flex-col {{ $isDriverMsg ? 'items-end' : 'items-start' }} max-w-full">
-                                        <div class="request-chat-bubble {{ $isDriverMsg ? 'request-chat-bubble-driver' : 'request-chat-bubble-customer' }} px-4 py-3">
+                                    {{-- صف الرسالة: العميل على اليمين، والسائق (أو الطرف المقابل) على اليسار --}}
+                                    <div class="{{ $isCustomerMsg ? 'request-chat-row-right' : 'request-chat-row-left' }}">
+                                        <div class="request-chat-bubble {{ $isCustomerMsg ? 'request-chat-bubble-right' : 'request-chat-bubble-left' }} px-4 py-3">
                                             @if ($msg->type === 'image' && $msg->attachment_path)
                                                 <a href="{{ url($msg->attachment_path) }}" target="_blank" class="block">
                                                     <img src="{{ url($msg->attachment_path) }}"
@@ -779,9 +800,10 @@
                                                 </span>
                                                 <span class="request-chat-time text-gray-400">(العميل)</span>
                                             @else
-                                                <span class="font-medium text-gray-700 dark:text-gray-400">
+                                                <span class="font-medium text-brand-500">
                                                     {{ $msg->sender?->name ?? 'الإدارة' }}
                                                 </span>
+                                                <span class="request-chat-time text-gray-400">(الإدارة)</span>
                                             @endif
 
                                             <span>·</span>
