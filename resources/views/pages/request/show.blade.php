@@ -835,19 +835,44 @@
             </div>
 
             <!-- Right Column: Price Breakdown -->
+            @php
+                $snapshot = is_array($request->pricing_snapshot) ? $request->pricing_snapshot : [];
+                $surchargesSum = $request->surcharges->isNotEmpty()
+                    ? (float) $request->surcharges->sum(fn ($s) => (float) ($s->pivot->amount ?? 0))
+                    : (float) ($request->surcharge_amount ?? 0);
+                $acCostAmount = $request->wants_ac ? (float) ($request->ac_cost ?? 0) : 0.0;
+                $originalPrice = (float) ($request->original_price ?? 0);
+                $discountAmount = (float) ($request->discount_amount ?? 0);
+                $finalPrice = (float) ($request->final_price ?? 0);
+                $appCommission = (float) ($request->app_commission_amount ?? 0);
+
+                $baseDistancePrice = isset($snapshot['base_price'])
+                    ? (float) $snapshot['base_price']
+                    : max(0, $originalPrice - $acCostAmount - $surchargesSum);
+
+                $driverNetAmount = isset($snapshot['driver_amount'])
+                    ? (float) $snapshot['driver_amount']
+                    : max(0, $originalPrice - $appCommission);
+
+                $companyNetRevenue = $appCommission - $discountAmount;
+                $currencySymbol = config('app.currency_symbol', 'ر.ي');
+                $formatMoney = fn ($val) => (float) $val == (int) $val
+                    ? number_format((float) $val, 0)
+                    : number_format((float) $val, 2);
+            @endphp
             <div class="space-y-6 lg:col-span-1">
-                <!-- بطاقة تفاصيل السعر (نفس تصميم الفاتورة الاحترافي) -->
+                <!-- بطاقة تفاصيل السعر -->
                 <div
-                    class="overflow-hidden relative sticky top-6 bg-white rounded-2xl border border-gray-200 transition-all duration-300 dark:bg-gray-900 dark:border-gray-800 shadow-theme-sm">
-                    <!-- شريط التمييز العلوي (Accent Line) -->
-                    <div class="absolute inset-x-0 top-0 h-1.5 bg-brand-500"></div>
+                    class="overflow-hidden relative sticky bg-white rounded-2xl border border-gray-200 dark:bg-gray-900 dark:border-gray-800 shadow-theme-sm"
+                    style="top: 1.5rem;">
+                    <!-- شريط التمييز العلوي -->
+                    <div class="w-full h-1.5 bg-brand-500"></div>
 
                     <div class="p-6">
                         <!-- الترويسة -->
                         <div class="flex gap-3 items-center pb-4 mb-5 border-b border-gray-100 dark:border-gray-800">
                             <div
                                 class="flex justify-center items-center w-11 h-11 rounded-full bg-brand-50 dark:bg-brand-500/15 text-brand-500 dark:text-brand-400">
-                                <!-- أيقونة الفاتورة (Receipt) SVG -->
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                     xmlns="http://www.w3.org/2000/svg">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
@@ -857,112 +882,154 @@
                             </div>
                             <div>
                                 <h3 class="text-lg font-bold text-gray-900 dark:text-white">تفاصيل السعر</h3>
-                                <p class="mt-0.5 text-gray-500 text-theme-xs dark:text-gray-400">الفاتورة النهائية للرحلة
+                                <p class="mt-0.5 text-gray-500 text-theme-xs dark:text-gray-400">
+                                    فاتورة العميل وتوزيع المستحقات
                                 </p>
                             </div>
                         </div>
 
-                        <!-- تفاصيل الأسعار -->
-                        <div class="space-y-3.5 text-theme-sm">
-                            <!-- سعر المسافة الأساسي -->
-                            <div class="flex justify-between items-center text-gray-600 dark:text-gray-300">
+                        <!-- 1. بنود فاتورة العميل -->
+                        <div class="flex flex-col gap-3 text-theme-sm">
+                            <!-- سعر المسافة الأساسي فقط -->
+                            <div class="flex justify-between items-center text-gray-600 dark:text-gray-400">
                                 <span class="flex gap-2 items-center">
-                                    <!-- أيقونة المسار (Route) SVG -->
-                                    <svg class="w-4 h-4 text-gray-400 dark:text-gray-500" fill="none"
+                                    <svg class="w-4 h-4 text-gray-400" fill="none"
                                         stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7">
                                         </path>
                                     </svg>
-                                    سعر المسافة <span class="text-gray-400 text-theme-xs">({{ $request->distance_km }}
-                                        كم)</span>
+                                    <span>سعر المسافة <span class="text-gray-400 text-theme-xs">({{ $request->distance_km }} كم)</span></span>
                                 </span>
-                                <span class="font-semibold text-gray-900 dark:text-white">{{ $request->original_price }}
-                                    {{ config('app.currency_symbol', 'ر.ي') }}</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">
+                                    {{ $formatMoney($baseDistancePrice) }} {{ $currencySymbol }}
+                                </span>
                             </div>
 
-                            <!-- الزيادات والرسوم -->
+                            <!-- الزيادات والرسوم الإضافية -->
                             @if ($request->surcharges->isNotEmpty())
                                 @foreach ($request->surcharges as $surcharge)
-                                    <div class="flex justify-between items-center text-gray-600 dark:text-gray-300">
+                                    <div class="flex justify-between items-center text-gray-600 dark:text-gray-400">
                                         <span class="flex gap-2 items-center">
-                                            <!-- أيقونة الإضافات (Layers) SVG -->
                                             <svg class="w-4 h-4 text-warning-500" fill="none" stroke="currentColor"
                                                 viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
                                                 </path>
                                             </svg>
-                                            {{ $surcharge->name }}
+                                            <span>{{ $surcharge->name }}</span>
                                         </span>
-                                        <span class="font-semibold text-gray-900 dark:text-white">+
-                                            {{ $surcharge->pivot->amount }}
-                                            {{ config('app.currency_symbol', 'ر.ي') }}</span>
+                                        <span class="font-semibold text-gray-900 dark:text-white">
+                                            + {{ $formatMoney($surcharge->pivot->amount) }} {{ $currencySymbol }}
+                                        </span>
                                     </div>
                                 @endforeach
-                            @endif
-                            @if ($request->wants_ac)
-                                <div class="flex justify-between items-center text-gray-600 dark:text-gray-300">
+                            @elseif ($surchargesSum > 0)
+                                <div class="flex justify-between items-center text-gray-600 dark:text-gray-400">
                                     <span class="flex gap-2 items-center">
-                                        <!-- أيقونة التكييف (Snowflake) SVG -->
+                                        <svg class="w-4 h-4 text-warning-500" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
+                                            </path>
+                                        </svg>
+                                        <span>رسوم إضافية</span>
+                                    </span>
+                                    <span class="font-semibold text-gray-900 dark:text-white">
+                                        + {{ $formatMoney($surchargesSum) }} {{ $currencySymbol }}
+                                    </span>
+                                </div>
+                            @endif
+
+                            <!-- رسوم التكييف -->
+                            @if ($request->wants_ac)
+                                <div class="flex justify-between items-center text-gray-600 dark:text-gray-400">
+                                    <span class="flex gap-2 items-center">
                                         <svg class="w-4 h-4 text-blue-light-500" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M12 3v18m-9-9h18m-11.364-6.364l12.728 12.728m-12.728 0l12.728-12.728">
                                             </path>
                                         </svg>
-                                        رسوم التكييف
+                                        <span>رسوم التكييف</span>
                                     </span>
-                                    <span class="font-semibold text-gray-900 dark:text-white">+
-                                        {{ number_format($request->ac_cost, 2) }}</span>
+                                    <span class="font-semibold text-gray-900 dark:text-white">
+                                        + {{ $formatMoney($acCostAmount) }} {{ $currencySymbol }}
+                                    </span>
                                 </div>
                             @endif
-                            <!-- عمولة التطبيق -->
-                            <div class="flex justify-between items-center text-gray-600 dark:text-gray-300">
-                                <span class="flex gap-2 items-center">
-                                    <!-- أيقونة العمولة/المحفظة (Briefcase) SVG -->
-                                    <svg class="w-4 h-4 text-blue-light-500" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z">
-                                        </path>
-                                    </svg>
-                                    عمولة التطبيق
-                                </span>
-                                <span
-                                    class="font-semibold text-gray-900 dark:text-white">{{ $request->app_commission_amount }}
-                                    {{ config('app.currency_symbol', 'ر.ي') }}</span>
-                            </div>
-                            @if ($request->discountCode)
+
+                            <!-- خصم الكوبون (إن وجد) -->
+                            @if ($discountAmount > 0 || $request->discountCode)
+                                <div class="flex justify-between items-center pt-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-400">
+                                    <span>السعر الأصلي (قبل الخصم)</span>
+                                    <span class="font-semibold text-gray-900 dark:text-white">
+                                        {{ $formatMoney($originalPrice) }} {{ $currencySymbol }}
+                                    </span>
+                                </div>
+
                                 <div class="flex justify-between items-center">
-                                    <span
-                                        class="flex gap-2 items-center text-success-600 dark:text-success-500 dark:bg-success-500/15 border-success-300 dark:border-success-500/30">
-                                        <!-- أيقونة العمولة/المحفظة (Briefcase) SVG -->
+                                    <span class="flex gap-2 items-center text-success-600 dark:text-success-500">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                             xmlns="http://www.w3.org/2000/svg">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z">
                                             </path>
                                         </svg>
-                                        خصم ({{ $request->discountCode->code }})
+                                        <span>خصم {{ $request->discountCode ? '(' . $request->discountCode->code . ')' : '' }}</span>
                                     </span>
-                                    <span
-                                        class="font-semibold text-success-600 dark:text-success-500">-{{ $request->discount_amount }}
-                                        {{ config('app.currency_symbol', 'ر.ي') }}</span>
+                                    <span class="font-semibold text-success-600 dark:text-success-500">
+                                        - {{ $formatMoney($discountAmount) }} {{ $currencySymbol }}
+                                    </span>
                                 </div>
                             @endif
 
-
-                            <!-- الإجمالي النهائي -->
-                            <div
-                                class="flex justify-between items-center pt-4 mt-4 border-t border-gray-200 border-dashed dark:border-gray-700">
-                                <span class="text-base font-bold text-gray-900 dark:text-white">الإجمالي</span>
-                                <div class="text-left" dir="ltr">
-                                    <span
-                                        class="font-bold text-gray-400 text-theme-xs dark:text-gray-500 me-1">{{ config('app.currency_symbol', 'YER') }}</span>
-                                    <span
-                                        class="text-2xl font-black text-brand-600 dark:text-brand-400">{{ $request->final_price }}</span>
+                            <!-- الإجمالي المطلوب من العميل -->
+                            <div class="flex justify-between items-center pt-4 border-t border-gray-200 border-dashed dark:border-gray-700">
+                                <div>
+                                    <span class="block text-base font-bold text-gray-900 dark:text-white">المطلوب من العميل</span>
+                                    <span class="block text-xs text-gray-400">شامل ضريبة وعمولة التطبيق</span>
                                 </div>
+                                <div class="text-left" dir="ltr">
+                                    <span class="font-bold text-gray-400 text-theme-xs">{{ $currencySymbol }}</span>
+                                    <span class="text-2xl font-bold text-brand-500">{{ $formatMoney($finalPrice) }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. توزيع المستحقات الداخلي (بين السائق والتطبيق) -->
+                        <div class="p-4 mt-5 bg-gray-50 rounded-xl border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
+                            <div class="flex justify-between items-center pb-3 mb-3 border-b border-gray-200 dark:border-gray-700">
+                                <span class="text-xs font-bold text-gray-700 dark:text-white/90">توزيع المستحقات (داخلي)</span>
+                                <span class="text-xs text-gray-400">من أصل {{ $formatMoney($originalPrice) }} {{ $currencySymbol }}</span>
+                            </div>
+
+                            <div class="flex flex-col gap-2 text-xs">
+                                <!-- صافي السائق -->
+                                <div class="flex justify-between items-center text-gray-600 dark:text-gray-400">
+                                    <span>صافي مستحق السائق</span>
+                                    <span class="font-bold text-gray-900 dark:text-white">
+                                        {{ $formatMoney($driverNetAmount) }} {{ $currencySymbol }}
+                                    </span>
+                                </div>
+
+                                <!-- عمولة التطبيق المقتطعة -->
+                                <div class="flex justify-between items-center text-gray-600 dark:text-gray-400">
+                                    <span>عمولة التطبيق (مقتطعة)</span>
+                                    <span class="font-bold text-brand-500">
+                                        {{ $formatMoney($appCommission) }} {{ $currencySymbol }}
+                                    </span>
+                                </div>
+
+                                @if ($discountAmount > 0)
+                                    <!-- صافي المنصة بعد امتصاص الكوبون -->
+                                    <div class="flex justify-between items-center pt-3 border-t border-gray-200 border-dashed dark:border-gray-700 text-gray-600 dark:text-gray-400">
+                                        <span>صافي التطبيق بعد الخصم</span>
+                                        <span class="font-bold {{ $companyNetRevenue >= 0 ? 'text-success-600 dark:text-success-500' : 'text-error-500' }}" dir="ltr">
+                                            {{ $formatMoney($companyNetRevenue) }} {{ $currencySymbol }}
+                                        </span>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>

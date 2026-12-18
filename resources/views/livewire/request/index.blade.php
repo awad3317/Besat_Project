@@ -1,4 +1,13 @@
 <div>
+    <style>
+        .entity-profile-link {
+            transition: color 0.15s ease-in-out;
+        }
+        .entity-profile-link:hover {
+            color: #dc6803 !important;
+            text-decoration: underline;
+        }
+    </style>
     @unless ($modalOnly)
         @unless ($dashboardMode)
             {{-- 1. بطاقات الإحصائيات والفلاتر --}}
@@ -164,13 +173,16 @@
                                 <td class="py-3">
                                     @if ($request->driver)
                                         <div class="flex gap-3 items-center">
-                                            <div class="h-[50px] w-[50px] overflow-hidden rounded-md">
+                                            <a href="{{ route('drivers.show', $request->driver->id) }}"
+                                                class="h-[50px] w-[50px] overflow-hidden rounded-md block">
                                                 <img src="{{ $request->driver->driver_image ? url($request->driver->driver_image) : asset('tailadmin/build/src/images/user/SO.jpg') }}"
-                                                    alt="Driver" />
-                                            </div>
+                                                    alt="{{ $request->driver->name }}" />
+                                            </a>
                                             <div>
-                                                <p class="font-medium text-gray-800 text-theme-sm dark:text-white/90">
-                                                    {{ $request->driver->name }}</p>
+                                                <a href="{{ route('drivers.show', $request->driver->id) }}"
+                                                    class="block font-medium text-gray-800 text-theme-sm dark:text-white/90 entity-profile-link">
+                                                    {{ $request->driver->name }}
+                                                </a>
                                                 <span
                                                     class="text-gray-500 text-theme-xs dark:text-gray-400">{{ $request->driver->phone }}</span>
                                             </div>
@@ -221,9 +233,10 @@
                                         <div class="flex gap-3 items-center">
                                             <div>
                                                 <div class="flex gap-1.5 items-center">
-                                                    <p class="font-medium text-gray-800 text-theme-sm dark:text-white/90">
+                                                    <a href="{{ route('users.show', $request->user->id) }}"
+                                                        class="font-medium text-gray-800 text-theme-sm dark:text-white/90 entity-profile-link">
                                                         {{ $request->user->name }}
-                                                    </p>
+                                                    </a>
                                                 </div>
                                                 <span class="text-gray-500 text-theme-xs dark:text-gray-400">
                                                     {{ $customerPhone }}
