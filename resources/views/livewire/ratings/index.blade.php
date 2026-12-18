@@ -1,4 +1,13 @@
 <div>
+    <style>
+        .entity-profile-link {
+            transition: color 0.15s ease-in-out;
+        }
+        .entity-profile-link:hover {
+            color: #dc6803 !important;
+            text-decoration: underline;
+        }
+    </style>
     {{-- 1. بطاقات الإحصائيات والفلاتر --}}
     <div class="flex flex-col flex-wrap gap-4 mb-4 sm:flex-row md:gap-6">
         {{-- إجمالي التقييمات --}}
@@ -188,7 +197,7 @@
                                                 <div>
                                                     <div class="flex gap-1.5 items-center">
                                                         <a href="{{ route('users.show', $rating->user->id) }}"
-                                                            class="font-medium text-gray-800 transition-colors hover:text-brand-500 text-theme-sm dark:text-white/90 dark:hover:text-brand-400">
+                                                            class="font-medium text-gray-800 text-theme-sm dark:text-white/90 entity-profile-link">
                                                             {{ $rating->user->name }}
                                                         </a>
                                                         @if ($rating->user->trashed())
@@ -223,15 +232,15 @@
                                                     }
                                                 @endphp
                                                 <div class="flex gap-3 items-center">
-                                                    <div
-                                                        class="overflow-hidden flex-shrink-0 w-10 h-10 rounded-lg border border-gray-200 dark:border-gray-800">
+                                                    <a href="{{ route('drivers.show', $rating->driver->id) }}"
+                                                        class="overflow-hidden flex-shrink-0 w-10 h-10 rounded-lg border border-gray-200 dark:border-gray-800 block">
                                                         <img src="{{ $driverAvatar }}" alt="{{ $rating->driver->name }}"
                                                             class="object-cover w-full h-full"
                                                             onerror="this.onerror=null;this.src='{{ $defaultDriverAvatar }}';" />
-                                                    </div>
+                                                    </a>
                                                     <div>
                                                         <a href="{{ route('drivers.show', $rating->driver->id) }}"
-                                                            class="font-medium text-gray-800 transition-colors hover:text-brand-500 text-theme-sm dark:text-white/90 dark:hover:text-brand-400">
+                                                            class="block font-medium text-gray-800 text-theme-sm dark:text-white/90 entity-profile-link">
                                                             {{ $rating->driver->name }}
                                                         </a>
                                                         <div class="flex gap-1.5 items-center">
