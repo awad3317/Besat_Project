@@ -1,6 +1,17 @@
 @extends('layouts.app')
 @section('title', 'لوحة التحكم')
 @section('Breadcrumb', 'معلومات السائق')
+@section('style')
+    <style>
+        .entity-profile-link {
+            transition: color 0.15s ease-in-out;
+        }
+        .entity-profile-link:hover {
+            color: #dc6803 !important;
+            text-decoration: underline;
+        }
+    </style>
+@endsection
 @section('content')
 
     <div class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">
@@ -172,7 +183,7 @@
                                     <td class="py-3">
                                         <div class="flex items-center">
                                             <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                                                {{ ($requests->firstItem() ?? 0) + $loop->index }}
+                                                #{{ $request->id }}
                                             </p>
                                         </div>
                                     </td>
@@ -185,9 +196,10 @@
                                                     @endphp
                                                     <div>
                                                         <div class="flex items-center gap-1.5">
-                                                            <p class="font-medium text-gray-800 text-theme-sm dark:text-white/90">
+                                                            <a href="{{ route('users.show', $request->user->id) }}"
+                                                                class="font-medium text-gray-800 text-theme-sm dark:text-white/90 entity-profile-link">
                                                                 {{ $request->user->name }}
-                                                            </p>
+                                                            </a>
                                                             @if ($request->user->trashed())
                                                                 <span class="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:bg-red-500/15 dark:text-red-400">
                                                                     محذوف
