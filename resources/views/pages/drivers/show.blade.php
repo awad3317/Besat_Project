@@ -404,9 +404,10 @@
                                                 @endphp
                                                 <div>
                                                     <div class="flex gap-1.5 items-center">
-                                                        <p class="font-medium text-gray-800 text-theme-sm dark:text-white/90">
+                                                        <a href="{{ route('users.show', $rating->user->id) }}"
+                                                            class="font-medium text-gray-800 text-theme-sm dark:text-white/90 entity-profile-link">
                                                             {{ $rating->user->name }}
-                                                        </p>
+                                                        </a>
                                                         @if ($rating->user->trashed())
                                                             <span class="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:bg-red-500/15 dark:text-red-400">
                                                                 محذوف
