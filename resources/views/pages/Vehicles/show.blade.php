@@ -8,7 +8,15 @@
   <x-modals.delete-modal />
 @endsection
 @section('style')
-
+  <style>
+    .entity-profile-link {
+      transition: color 0.15s ease-in-out;
+    }
+    .entity-profile-link:hover {
+      color: #dc6803 !important;
+      text-decoration: underline;
+    }
+  </style>
 @endsection
 @section('content')
 
@@ -242,7 +250,7 @@
                   <th class="px-5 py-3 sm:px-6">
                     <div class="flex items-center">
                       <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">
-                        رقم
+                        رقم السائق
                       </p>
                     </div>
                   </th>
@@ -284,19 +292,19 @@
                     <td class="px-5 py-4 sm:px-6">
                       <div class="flex items-center">
                         <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                          {{ $loop->iteration }}
+                          #{{ $driver->id }}
                         </p>
                       </div>
                     </td>
                     <td class="px-5 py-4 sm:px-6">
                       <div class="flex items-center">
                         <div class="flex items-center gap-3" x-data="{ driverStatus: true }">
-                          <div class="relative mx-2 h-10 w-10 flex-shrink-0">
+                          <a href="{{ route('drivers.show', $driver->id) }}" class="relative mx-2 h-10 w-10 flex-shrink-0 block">
                             @if ($driver->driver_image)
-                              <img src="{{ url("$driver->driver_image") }}" alt="User" loading="lazy" width="40" height="40"
+                              <img src="{{ url("$driver->driver_image") }}" alt="{{ $driver->name }}" loading="lazy" width="40" height="40"
                                 class="h-full w-full rounded-full object-cover" />
                             @else
-                              <img src="{{ asset('assets/img/User_img.png') }}" alt="User" loading="lazy" width="40"
+                              <img src="{{ asset('assets/img/User_img.png') }}" alt="{{ $driver->name }}" loading="lazy" width="40"
                                 height="40" class="h-full w-full rounded-full object-cover" />
                             @endif
 
@@ -307,12 +315,13 @@
                               <span
                                 class="absolute right-0 bottom-0 z-10 h-2.5 w-full max-w-2.5 rounded-full border-[1.5px] border-white dark:border-gray-900"></span>
                             @endif
-                          </div>
+                          </a>
                         </div>
                         <div>
-                          <span class="block font-medium text-gray-800 text-theme-sm dark:text-white/90">
+                          <a href="{{ route('drivers.show', $driver->id) }}"
+                            class="block font-medium text-gray-800 text-theme-sm dark:text-white/90 entity-profile-link">
                             {{ $driver->name }}
-                          </span>
+                          </a>
                           <span class="block text-gray-500 text-theme-xs dark:text-gray-400">
                             {{ $driver->phone }}
                           </span>
