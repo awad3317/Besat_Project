@@ -18,6 +18,7 @@ class ActivityLogRepository implements RepositoriesInterface
     public function index(?string $filter = 'all')
     {
         return activity_log::query()
+            ->with(['admin' => fn ($q) => $q->withTrashed()->select('id', 'name', 'deleted_at')])
             ->when($filter === 'today', fn ($q) => $q->whereDate('created_at', Carbon::today()))
             ->when($filter === 'yesterday', fn ($q) => $q->whereDate('created_at', Carbon::yesterday()))
             ->when($filter === 'last_week', fn ($q) => $q->where('created_at', '>=', Carbon::now()->subDays(7)->toDateTimeString()))

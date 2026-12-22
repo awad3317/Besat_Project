@@ -120,6 +120,7 @@ class Index extends Component
     public function users()
     {
         return User::query()
+            ->withCount('requests')
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
                     $q->where('name', 'like', '%' . $this->search . '%')

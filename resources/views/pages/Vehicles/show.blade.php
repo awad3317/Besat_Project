@@ -332,7 +332,7 @@
                     </td>
                     <td class="px-5 py-4 sm:px-6">
                       <div class="flex items-center">
-                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ $driver->requests->count() }}</p>
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ $driver->requests_count }}</p>
                       </div>
                     </td>
                     <td class="px-5 py-4 sm:px-6">

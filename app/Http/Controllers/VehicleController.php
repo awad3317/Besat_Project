@@ -87,6 +87,7 @@ class VehicleController extends Controller
     public function show($id)
     {
         $vehicle = $this->vehicleRepository->getById($id);
+        $vehicle->drivers->loadCount('requests');
         return view('pages.Vehicles.show', compact('vehicle'));
     }
 

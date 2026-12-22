@@ -33,7 +33,7 @@ class NotificationController extends Controller
     public function markAllAsRead(Request $request)
     {
         $user = auth('sanctum')->user(); 
-        $user->unreadNotifications->markAsRead();
+        $user->unreadNotifications()->update(['read_at' => now()]);
         return ApiResponseClass::sendResponse([], 'All notifications marked as read successfully.');
     }
 }
