@@ -66,8 +66,11 @@ class UserController extends Controller
     public function show($id)
     {
         $user = User::withTrashed()->with([
-            'requests',
-            'favoritePlaces',
+            'requests' => fn ($query) => $query
+                ->select(['id', 'user_id', 'driver_id', 'final_price', 'status', 'start_address', 'end_address', 'created_at'])
+                ->with('driver:id,name,phone,driver_image')
+                ->latest('id'),
+            'favoritePlaces:id,user_id,name,latitude,longitude',
             'walletTransactions' => fn ($query) => $query->latest()->orderByDesc('id'),
             'loyaltyTransactions' => fn ($query) => $query->latest()->orderByDesc('id'),
         ])->findOrFail($id);

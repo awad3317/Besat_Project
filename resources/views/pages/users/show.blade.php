@@ -10,6 +10,15 @@
             display: none !important;
         }
 
+        .entity-profile-link {
+            transition: color 0.15s ease-in-out;
+        }
+
+        .entity-profile-link:hover {
+            color: #dc6803 !important;
+            text-decoration: underline;
+        }
+
         #map, #favMap {
             height: 450px;
             width: 100%;
@@ -236,25 +245,32 @@
                   <td class="py-3">
                     <div class="flex items-center">
                       <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                        {{ $loop->iteration }}
+                        #{{ $request->id }}
                       </p>
                     </div>
                   </td>
                   <td class="py-3">
                     <div class="flex items-center">
                       <div class="flex items-center gap-3">
-                        <div class="h-[50px] w-[50px] overflow-hidden rounded-md">
-                          @if ($request->driver && $request->driver->driver_image)
-                            <img src="{{ url($request->driver->driver_image) }}" class="object-cover w-full h-full" alt="Driver Image" loading="lazy" />
-                          @else
+                        @if ($request->driver)
+                          <a href="{{ route('drivers.show', $request->driver->id) }}" class="h-[50px] w-[50px] overflow-hidden rounded-md block">
+                            @if ($request->driver->driver_image)
+                              <img src="{{ url($request->driver->driver_image) }}" class="object-cover w-full h-full" alt="{{ $request->driver->name }}" loading="lazy" />
+                            @else
+                              <img src="{{ asset('assets/img/User_img.png') }}" alt="{{ $request->driver->name }}" loading="lazy" />
+                            @endif
+                          </a>
+                        @else
+                          <div class="h-[50px] w-[50px] overflow-hidden rounded-md">
                             <img src="{{ asset('assets/img/User_img.png') }}" alt="Driver Image" loading="lazy" />
-                          @endif
-                        </div>
+                          </div>
+                        @endif
                         <div>
                           @if($request->driver)
-                            <p class="font-medium text-gray-800 text-theme-sm dark:text-white/90">
+                            <a href="{{ route('drivers.show', $request->driver->id) }}"
+                              class="block font-medium text-gray-800 text-theme-sm dark:text-white/90 entity-profile-link">
                               {{ $request->driver->name }}
-                            </p>
+                            </a>
                             <span class="text-gray-500 text-theme-xs dark:text-gray-400">
                               {{ $request->driver->phone }}
                             </span>
@@ -357,243 +373,6 @@
                   </td>
                 </tr>
               @endforelse
-              {{-- <!-- 1 -->
-              <tr>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                      1
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <div class="flex items-center gap-3">
-                      <div class="h-[50px] w-[50px] overflow-hidden rounded-md">
-                        <img src="{{ asset('tailadmin/build/src/images/user/SO.jpg') }}" alt="Product" />
-                      </div>
-                      <div>
-                        <p class="font-medium text-gray-800 text-theme-sm dark:text-white/90">
-                          أحمد شرجبي
-                        </p>
-                        <span class="text-gray-500 text-theme-xs dark:text-gray-400">
-                          +967780236552
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                      9700
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p
-                      class="rounded-full bg-error-50 px-2 py-0.5 text-theme-xs font-medium text-error-600 dark:bg-error-500/15 dark:text-error-500">
-                      ملغية
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p
-                      class="rounded-full bg-error-50 px-2 py-0.5 text-theme-xs font-medium text-error-600 dark:bg-error-500/15 dark:text-error-500">
-                      2025/5/3
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center justify-center space-x-2">
-                    <p
-                      class="rounded-full bg-warning-50 px-2 py-0.5 text-theme-xs font-medium text-warning-600 dark:bg-warning-500/15 dark:text-orange-400">
-                      المنصورة
-                    </p>
-                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    <p
-                      class="rounded-full bg-blue-light-50 px-2 py-0.5 text-theme-xs font-medium text-blue-light-500 dark:bg-blue-light-500/15 dark:text-blue-light-500">
-                      التواهي
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center justify-center">
-                    <button
-                      class="flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-xs font-medium text-gray-700 transition-all hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      تفاصيل
-                    </button>
-                  </div>
-                </td>
-              </tr> --}}
-
-              {{-- <!-- 2 -->
-              <tr>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                      2
-                    </p>
-                  </div>
-                </td>
-
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <div class="flex items-center gap-3">
-                      <div class="h-[50px] w-[50px] overflow-hidden rounded-md">
-                        <img src="{{ asset('tailadmin/build/src/images/user/SO.jpg') }}" alt="Product" />
-                      </div>
-                      <div>
-                        <p class="font-medium text-gray-800 text-theme-sm dark:text-white/90">
-                          أحمد شرجبي
-                        </p>
-                        <span class="text-gray-500 text-theme-xs dark:text-gray-400">
-                          +967780236552
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                      8500
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p
-                      class="rounded-full bg-success-50 px-2 py-0.5 text-theme-xs font-medium text-success-600 dark:bg-success-500/15 dark:text-success-500">
-                      مكتملة
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p
-                      class="rounded-full bg-error-50 px-2 py-0.5 text-theme-xs font-medium text-error-600 dark:bg-error-500/15 dark:text-error-500">
-                      2025/5/3
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center justify-center space-x-2">
-                    <p
-                      class="rounded-full bg-warning-50 px-2 py-0.5 text-theme-xs font-medium text-warning-600 dark:bg-warning-500/15 dark:text-orange-400">
-                      خورمكسر
-                    </p>
-                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    <p
-                      class="rounded-full bg-blue-light-50 px-2 py-0.5 text-theme-xs font-medium text-blue-light-500 dark:bg-blue-light-500/15 dark:text-blue-light-500">
-                      المعلا
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center justify-center">
-                    <button
-                      class="flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-xs font-medium text-gray-700 transition-all hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      تفاصيل
-                    </button>
-                  </div>
-                </td>
-              </tr> --}}
-
-              <!-- 3 -->
-              {{-- <tr>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                      3
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <div class="flex items-center gap-3">
-                      <div class="h-[50px] w-[50px] overflow-hidden rounded-md">
-                        <img src="{{ asset('tailadmin/build/src/images/user/SO.jpg') }}" alt="Product" />
-                      </div>
-                      <div>
-                        <p class="font-medium text-gray-800 text-theme-sm dark:text-white/90">
-                          أحمد شرجبي
-                        </p>
-                        <span class="text-gray-500 text-theme-xs dark:text-gray-400">
-                          +967780236552
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                      10000
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p
-                      class="rounded-full bg-warning-50 px-2 py-0.5 text-theme-xs font-medium text-warning-600 dark:bg-warning-500/15 dark:text-warning-500">
-                      بالانتظار
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center">
-                    <p
-                      class="rounded-full bg-error-50 px-2 py-0.5 text-theme-xs font-medium text-error-600 dark:bg-error-500/15 dark:text-error-500">
-                      2025/5/3
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center justify-center space-x-2">
-                    <p
-                      class="rounded-full bg-warning-50 px-2 py-0.5 text-theme-xs font-medium text-warning-600 dark:bg-warning-500/15 dark:text-orange-400">
-                      المنصورة
-                    </p>
-                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    <p
-                      class="rounded-full bg-blue-light-50 px-2 py-0.5 text-theme-xs font-medium text-blue-light-500 dark:bg-blue-light-500/15 dark:text-blue-light-500">
-                      عدن
-                    </p>
-                  </div>
-                </td>
-                <td class="py-3">
-                  <div class="flex items-center justify-center">
-                    <button
-                      class="flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-xs font-medium text-gray-700 transition-all hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      تفاصيل
-                    </button>
-                  </div>
-                </td>
-              </tr> --}}
               <!-- table body end -->
             </tbody>
           </table>
@@ -830,4 +609,4 @@
             window.addEventListener('load', initializeMaps);
         }
     </script>
-@endsection
+@endsection

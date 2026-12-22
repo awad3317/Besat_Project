@@ -5,14 +5,23 @@ namespace App\Services;
 use App\Models\ServiceBooking;
 use App\Models\ServiceBookingStop;
 use App\Repositories\ServiceBookingRepository;
+use App\Services\Evolution\EvolutionApiService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class ServiceBookingService
 {
+    private EvolutionApiService $evolutionApiService;
+    private AdminNotificationService $adminNotificationService;
+
     public function __construct(
-        private ServiceBookingRepository $bookingRepository
-    ) {}
+        private ServiceBookingRepository $bookingRepository,
+        ?EvolutionApiService $evolutionApiService = null,
+        ?AdminNotificationService $adminNotificationService = null
+    ) {
+        $this->evolutionApiService = $evolutionApiService ?? app(EvolutionApiService::class);
+        $this->adminNotificationService = $adminNotificationService ?? app(AdminNotificationService::class);
+    }
 
     /**
      * إنشاء حجز خدمة جديد مع نقاط التوقف
@@ -40,10 +49,13 @@ class ServiceBookingService
         $booking->load(['stops', 'vehicle', 'user:id,name,phone']);
 
         try {
-            app(AdminNotificationService::class)->notifyNewServiceBooking($booking);
+            $this->adminNotificationService->notifyNewServiceBooking($booking);
         } catch (\Throwable $e) {
             Log::error("Failed to notify admins for new ServiceBooking #{$booking->id}: " . $e->getMessage());
         }
+
+        // إرسال تنبيه واتساب مختصر لخدمة العملاء للتدخل والتواصل مع العميل
+        $this->notifyCustomerServiceViaWhatsApp($booking);
 
         return $booking;
     }
@@ -172,5 +184,42 @@ class ServiceBookingService
         }
 
         return count($details) > 0 ? $details : null;
+    }
+
+    /**
+     * إرسال تنبيه واتساب مختصر لخدمة العملاء عند وصول حجز خدمة (طلب خاص) جديد
+     */
+    protected function notifyCustomerServiceViaWhatsApp(ServiceBooking $booking): void
+    {
+        $customerServicePhone = config('services.customer_service.whatsapp');
+
+        if (empty($customerServicePhone)) {
+            Log::warning('Customer service WhatsApp number is not configured in services.customer_service.whatsapp.');
+            return;
+        }
+
+        try {
+            $serviceName = $booking->service_type_text;
+            $clientName = $booking->client_name ?: ($booking->user?->name ?? 'غير محدد');
+            $clientPhone = $booking->user?->phone ?? 'غير محدد';
+
+            $message  = "🟠🔔 *طلب خدمة جديد - يرجى التدخل والمتابعة!*\n\n";
+            $message .= "• *رقم الحجز:* #{$booking->id}\n";
+            $message .= "• *نوع الخدمة:* {$serviceName}\n";
+            $message .= "• *العميل:* {$clientName}\n";
+            $message .= "• *رقم الهاتف:* {$clientPhone}\n\n";
+            $message .= "يرجى التواصل والتفاهم مع العميل وتحديد التفاصيل والسعر.";
+
+            try {
+                $url = route('specialOrder.show', $booking->id);
+                $message .= "\n\n🔗 *رابط الحجز:* {$url}";
+            } catch (\Throwable $e) {
+                // تجاهل في حال عدم توفر الرابط في سياق CLI
+            }
+
+            $this->evolutionApiService->sendText($customerServicePhone, $message);
+        } catch (\Throwable $e) {
+            Log::error("Failed to send WhatsApp alert for ServiceBooking #{$booking->id}: " . $e->getMessage());
+        }
     }
 }
