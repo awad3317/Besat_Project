@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\WhatsAppInstance;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
 {
@@ -20,14 +22,31 @@ class DashboardController extends Controller
         $salesData = $this->getMonthlyRequestsData();
         $topRatedDrivers = $this->getTopRatedDrivers();
 
+        // فحص محلي آمن (Fail-Safe) بدون أي طلب HTTP خارجي لعرض تنبيه نسخ الواتساب المفصولة لـ superAdmin
+        $disconnectedWhatsAppInstances = collect();
+        if (auth()->user()?->type === 'superAdmin') {
+            try {
+                $disconnectedWhatsAppInstances = WhatsAppInstance::query()
+                    ->select(['id', 'name', 'label', 'phone_number', 'status', 'last_error'])
+                    ->where('is_active', true)
+                    ->whereIn('status', ['disconnected', 'connecting'])
+                    ->orderBy('id')
+                    ->get();
+            } catch (\Throwable $e) {
+                Log::warning('Dashboard WhatsApp disconnected check skipped: ' . $e->getMessage());
+                $disconnectedWhatsAppInstances = collect();
+            }
+        }
+
         return view('pages.dashboard.index', [
-            'monthlySales'       => $salesData,
-            'chartTitle'         => 'إحصائيات الطلبات الشهرية الفعلية',
-            'totalUsers'         => (int) ($counts->total_users ?? 0),
-            'totalDrivers'       => (int) ($counts->total_drivers ?? 0),
-            'totalSpecialOrders' => (int) ($counts->total_special_orders ?? 0),
-            'totalRequests'      => (int) ($counts->total_requests ?? 0),
-            'topRatedDrivers'    => $topRatedDrivers,
+            'monthlySales'                  => $salesData,
+            'chartTitle'                    => 'إحصائيات الطلبات الشهرية الفعلية',
+            'totalUsers'                    => (int) ($counts->total_users ?? 0),
+            'totalDrivers'                  => (int) ($counts->total_drivers ?? 0),
+            'totalSpecialOrders'            => (int) ($counts->total_special_orders ?? 0),
+            'totalRequests'                 => (int) ($counts->total_requests ?? 0),
+            'topRatedDrivers'               => $topRatedDrivers,
+            'disconnectedWhatsAppInstances' => $disconnectedWhatsAppInstances,
         ]);
     }
 
@@ -36,14 +55,18 @@ class DashboardController extends Controller
      */
     private function getMonthlyRequestsData(): array
     {
+        $monthExpression = DB::connection()->getDriverName() === 'sqlite'
+            ? "CAST(strftime('%m', created_at) AS INTEGER)"
+            : 'MONTH(created_at)';
+
         $monthlyCounts = DB::table('requests')
-            ->selectRaw('MONTH(created_at) as month_num, COUNT(*) as total')
+            ->selectRaw("{$monthExpression} as month_num, COUNT(*) as total")
             ->whereYear('created_at', now()->year)
             ->where(function ($q) {
                 $q->whereNotIn('payment_method', ['digital_payment', 'deposit'])
                     ->orWhere('payment_status', 'paid');
             })
-            ->groupByRaw('MONTH(created_at)')
+            ->groupByRaw($monthExpression)
             ->pluck('total', 'month_num');
 
         return [

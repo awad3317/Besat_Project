@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdController;
+use App\Http\Controllers\Admin\WhatsAppInstanceController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\API\AppSettingController;
 use App\Http\Controllers\BankController;
@@ -50,6 +51,19 @@ Route::middleware('auth')->group(function () {
     Route::post('/calculate-price', [SpecialOrderController::class, 'calculatePrice'])->name('trip.calculatePrice');
     Route::patch('/firebase/token', [FirebaseController::class, 'updateToken'])->name('firebase.token');
     Route::post('/firebase/validate-token', [FirebaseController::class, 'validateToken'])->name('firebase.validate-token');
+
+    // إدارة وإعادة ربط نسخ الواتساب (صفحة مستقلة متاحة لـ superAdmin فقط)
+    Route::prefix('whatsapp-instances')->name('whatsapp-instances.')->middleware(['superAdmin'])->group(function () {
+        Route::get('/', [WhatsAppInstanceController::class, 'index'])->name('index');
+        Route::middleware(['throttle:20,1'])->group(function () {
+            Route::post('/{instance}/reconnect', [WhatsAppInstanceController::class, 'reconnect'])->name('reconnect');
+            Route::post('/{instance}/qr', [WhatsAppInstanceController::class, 'requestQr'])->name('qr');
+            Route::post('/{instance}/pair', [WhatsAppInstanceController::class, 'requestPairingCode'])->name('pair');
+            Route::get('/{instance}/status', [WhatsAppInstanceController::class, 'checkStatus'])->name('status');
+            Route::post('/{instance}/toggle-active', [WhatsAppInstanceController::class, 'toggleActive'])->name('toggle-active');
+            Route::post('/{instance}/logout', [WhatsAppInstanceController::class, 'logout'])->name('logout');
+        });
+    });
 });
 
 require __DIR__.'/auth.php';

@@ -7,7 +7,7 @@
 
     {{-- Livewire Component for Settings --}}
 
-<livewire:systems.settings />
+    <livewire:systems.settings />
 
 @endsection
 
