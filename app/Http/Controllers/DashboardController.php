@@ -22,9 +22,9 @@ class DashboardController extends Controller
         $salesData = $this->getMonthlyRequestsData();
         $topRatedDrivers = $this->getTopRatedDrivers();
 
-        // فحص محلي آمن (Fail-Safe) بدون أي طلب HTTP خارجي لعرض تنبيه نسخ الواتساب المفصولة لـ superAdmin
+        // فحص محلي آمن (Fail-Safe) بدون أي طلب HTTP خارجي لعرض تنبيه نسخ الواتساب المفصولة لـ admin و superAdmin
         $disconnectedWhatsAppInstances = collect();
-        if (auth()->user()?->type === 'superAdmin') {
+        if (in_array(auth()->user()?->type, ['admin', 'superAdmin'], true)) {
             try {
                 $disconnectedWhatsAppInstances = WhatsAppInstance::query()
                     ->select(['id', 'name', 'label', 'phone_number', 'status', 'last_error'])

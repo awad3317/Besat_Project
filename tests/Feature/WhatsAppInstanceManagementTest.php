@@ -502,31 +502,39 @@ class WhatsAppInstanceManagementTest extends TestCase
         $this->postJson(route('whatsapp-instances.qr', $instance))->assertUnauthorized();
         $this->getJson(route('whatsapp-instances.status', $instance))->assertUnauthorized();
 
-        // 2. مستخدم عادي (user) ومشرف عادي غير سوبر أدمن (admin)
+        // 2. مستخدم عادي (user) ممنوع (403)، بينما المشرف (admin) مسموح له بالدخول
         $regularUser = $this->createAccount('user', '967770000010');
         $regularAdmin = $this->createAccount('admin', '967770000011');
 
-        foreach ([$regularUser, $regularAdmin] as $unauthorizedAccount) {
-            $this->actingAs($unauthorizedAccount)
-                ->get(route('whatsapp-instances.index'))
-                ->assertForbidden();
+        $this->actingAs($regularUser)
+            ->get(route('whatsapp-instances.index'))
+            ->assertForbidden();
 
-            $this->actingAs($unauthorizedAccount)
-                ->postJson(route('whatsapp-instances.reconnect', $instance))
-                ->assertForbidden();
+        $this->actingAs($regularUser)
+            ->postJson(route('whatsapp-instances.reconnect', $instance))
+            ->assertForbidden();
 
-            $this->actingAs($unauthorizedAccount)
-                ->postJson(route('whatsapp-instances.qr', $instance))
-                ->assertForbidden();
+        $this->actingAs($regularUser)
+            ->postJson(route('whatsapp-instances.qr', $instance))
+            ->assertForbidden();
 
-            $this->actingAs($unauthorizedAccount)
-                ->postJson(route('whatsapp-instances.pair', $instance), ['phone' => '967781152674'])
-                ->assertForbidden();
+        $this->actingAs($regularUser)
+            ->postJson(route('whatsapp-instances.pair', $instance), ['phone' => '967781152674'])
+            ->assertForbidden();
 
-            $this->actingAs($unauthorizedAccount)
-                ->getJson(route('whatsapp-instances.status', $instance))
-                ->assertForbidden();
-        }
+        $this->actingAs($regularUser)
+            ->getJson(route('whatsapp-instances.status', $instance))
+            ->assertForbidden();
+
+        // المشرف العادي (admin) يستطيع الوصول إلى الصفحة المستقلة والداشبورد بدون طلبات HTTP خارجية
+        $this->actingAs($regularAdmin)
+            ->get(route('whatsapp-instances.index'))
+            ->assertOk();
+
+        $this->actingAs($regularAdmin)
+            ->get(route('dashboard.index'))
+            ->assertOk()
+            ->assertSee('data-testid="dashboard-whatsapp-alert"', false);
 
         Http::assertNothingSent();
     }
@@ -648,9 +656,44 @@ class WhatsAppInstanceManagementTest extends TestCase
             'model_id' => $instance->id,
         ]);
 
+        // التأكد من أن عمليات المشرف العادي (admin) في الفحص وطلب الكود تُسجَّل في activity_logs
+        $regularAdmin = $this->createAccount('admin', '967770000089');
+        Http::fake([
+            '*/instance/status*' => Http::response(['data' => ['Connected' => false, 'LoggedIn' => false]], 200),
+            '*/instance/qr*' => Http::response(['data' => ['Qrcode' => 'QR_ADMIN_TEST']], 200),
+            '*/instance/pair*' => Http::response(['data' => ['PairingCode' => 'EFGH-5678']], 200),
+        ]);
+
+        $this->actingAs($regularAdmin)->postJson(route('whatsapp-instances.qr', $instance))->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $regularAdmin->id,
+            'action' => 'qr_request',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
+        $this->actingAs($regularAdmin)->postJson(route('whatsapp-instances.pair', $instance), [
+            'phone' => '967781152674',
+        ])->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $regularAdmin->id,
+            'action' => 'pair_request',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
+        $this->actingAs($regularAdmin)->getJson(route('whatsapp-instances.status', $instance) . '?source=manual')->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $regularAdmin->id,
+            'action' => 'check_status',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
         // التأكد من عدم تسريب api_key أو رمز الربط داخل وصف السجلات
         $allDescriptions = \App\Models\activity_log::pluck('description')->implode(' ');
         $this->assertStringNotContainsString($secretKey, $allDescriptions);
         $this->assertStringNotContainsString('ABCD-1234', $allDescriptions);
+        $this->assertStringNotContainsString('EFGH-5678', $allDescriptions);
     }
 }

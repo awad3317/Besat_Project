@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\superAdmin;
 use App\Http\Middleware\FirebaseCors;
 use Illuminate\Foundation\Application;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             "auth.sanctum.api" => SanctumApiAuthMiddleware::class,
             "verify.app.access" => VerifyAppAccessMiddleware::class,
             "otp.rate.limit" => OtpRateLimitMiddleware::class,
+            "admin" => AdminMiddleware::class,
             "superAdmin"=> superAdmin::class,
             // "awad" => FirebaseCors::class,
         ]);

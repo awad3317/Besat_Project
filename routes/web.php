@@ -52,8 +52,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/firebase/token', [FirebaseController::class, 'updateToken'])->name('firebase.token');
     Route::post('/firebase/validate-token', [FirebaseController::class, 'validateToken'])->name('firebase.validate-token');
 
-    // إدارة وإعادة ربط نسخ الواتساب (صفحة مستقلة متاحة لـ superAdmin فقط)
-    Route::prefix('whatsapp-instances')->name('whatsapp-instances.')->middleware(['superAdmin'])->group(function () {
+    // إدارة وإعادة ربط نسخ الواتساب (صفحة مستقلة متاحة لـ admin و superAdmin)
+    Route::prefix('whatsapp-instances')->name('whatsapp-instances.')->middleware(['admin'])->group(function () {
         Route::get('/', [WhatsAppInstanceController::class, 'index'])->name('index');
         Route::middleware(['throttle:20,1'])->group(function () {
             Route::post('/{instance}/reconnect', [WhatsAppInstanceController::class, 'reconnect'])->name('reconnect');

@@ -332,7 +332,7 @@
                     النظام
                   </a>
                 </li>
-                @if (Auth::user()?->type === 'superAdmin')
+                @if (in_array(Auth::user()?->type, ['admin', 'superAdmin'], true))
                   <li>
                     <a href="{{ route('whatsapp-instances.index') }}" @click="selected = 'setting'"
                       class="menu-dropdown-item group flex items-center gap-2"
@@ -342,6 +342,8 @@
                       <span>اتصال الواتساب</span>
                     </a>
                   </li>
+                @endif
+                @if (Auth::user()?->type === 'superAdmin')
                   <li>
                     <a href="{{ route('admins.index') }}" class="menu-dropdown-item group" :class="window.location.href.includes('{{ route('admins.index') }}') ?
                                               'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
