@@ -339,7 +339,7 @@
                       :class="window.location.href.includes('{{ route('whatsapp-instances.index') }}') ?
                                               'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
                       
-                      <span>اتصال الواتساب</span>
+                      <span>الواتساب</span>
                     </a>
                   </li>
                 @endif

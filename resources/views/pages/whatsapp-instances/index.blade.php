@@ -392,7 +392,7 @@
                                 تنبيه: أرقام واتساب مفصولة تحتاج إلى إعادة ربط
                             </h3>
                             <p class="text-xs text-gray-600 dark:text-gray-400">
-                                يمكنك تجربة إعادة الاتصال السريع لاستعادة الجلسة، أو الربط عبر الباركود (QR Code) أو رمز الهاتف (Pairing Code).
+                                يمكنك تجربة إعادة الاتصال السريع لاستعادة الجلسة، أو الربط عبر الباركود أو رمز الهاتف.
                             </p>
                         </div>
                     </div>
@@ -459,13 +459,13 @@
                                                 @click="switchMode({{ $dInst['id'] }}, 'qr')"
                                                 class="wa-tab-btn"
                                                 :class="uiState({{ $dInst['id'] }}).mode === 'qr' ? 'is-active' : ''">
-                                            الربط عبر الباركود (QR Code)
+                                            الربط عبر الباركود
                                         </button>
                                         <button type="button"
                                                 @click="switchMode({{ $dInst['id'] }}, 'pair')"
                                                 class="wa-tab-btn"
                                                 :class="uiState({{ $dInst['id'] }}).mode === 'pair' ? 'is-active' : ''">
-                                            الربط عبر رمز الهاتف (Pairing Code)
+                                            الربط عبر رمز الهاتف
                                         </button>
                                     </div>
                                 </div>
@@ -635,26 +635,23 @@
         <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] shadow-theme-xs">
             <div class="flex flex-wrap gap-3 justify-between items-center px-6 py-5 border-b border-gray-200 dark:border-gray-800">
                 <div>
-                    <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">إدارة ومتابعة نسخ الواتساب</h2>
+                    <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">إدارة ومتابعة الواتساب</h2>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                         متابعة حالة جميع أرقام إرسال الـ OTP والإشعارات المسجّلة في النظام
                     </p>
                 </div>
-                <span class="inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400">
-                    إجمالي النسخ: {{ $waAllInstances->count() }}
-                </span>
             </div>
 
             <div class="overflow-x-auto max-w-full">
                 <table class="min-w-full text-right">
                     <thead>
                         <tr class="border-b border-gray-100 dark:border-gray-800">
-                            <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">النسخة / الوصف</th>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">النسخة</th>
                             <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">رقم الجوال</th>
                             <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">الحالة</th>
                             <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">التفعيل</th>
                             <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">عداد الرسائل</th>
-                            <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">آخر استخدام / التهدئة</th>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">آخر استخدام</th>
                             <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">آخر خطأ</th>
                             <th class="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">الإجراءات</th>
                         </tr>
