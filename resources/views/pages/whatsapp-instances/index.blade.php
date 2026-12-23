@@ -955,7 +955,7 @@
                         }
 
                         try {
-                            const res = await fetch(`${config.baseUrl}/${id}/status`, {
+                            const res = await fetch(`${config.baseUrl}/${id}/status?source=poll`, {
                                 method: 'GET',
                                 headers: { 'Accept': 'application/json' },
                             });
@@ -995,7 +995,7 @@
                     const state = this.uiState(id);
                     state.checkingStatus = true;
                     try {
-                        const res = await fetch(`${config.baseUrl}/${id}/status`, {
+                        const res = await fetch(`${config.baseUrl}/${id}/status?source=manual`, {
                             method: 'GET',
                             headers: { 'Accept': 'application/json' },
                         });

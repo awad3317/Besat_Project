@@ -554,4 +554,103 @@ class WhatsAppInstanceManagementTest extends TestCase
         $this->actingAs($superAdmin)->get(route('dashboard.index'))->assertOk();
         $this->actingAs($superAdmin)->get(route('whatsapp-instances.index'))->assertOk();
     }
+
+    public function test_all_whatsapp_actions_are_recorded_in_activity_logs_without_polling_spam(): void
+    {
+        $secretKey = 'ACTIVITY_LOG_SECRET_KEY_778899';
+
+        Http::fake([
+            '*/instance/reconnect*' => Http::response(['status' => 'reconnecting'], 200),
+            '*/instance/status*' => Http::sequence()
+                ->push(['data' => ['Connected' => false, 'LoggedIn' => false]], 200) // reconnect check
+                ->push(['data' => ['Connected' => false, 'LoggedIn' => false]], 200) // qr pre-check
+                ->push(['data' => ['Connected' => false, 'LoggedIn' => false]], 200) // pair pre-check
+                ->push(['data' => ['Connected' => false, 'LoggedIn' => false]], 200) // manual checkStatus
+                ->push(['data' => ['Connected' => false, 'LoggedIn' => false]], 200) // poll while waiting (should NOT log)
+                ->push(['data' => ['Connected' => true, 'LoggedIn' => true, 'JID' => '967781152674:10@s.whatsapp.net']], 200), // poll connected (SHOULD log)
+            '*/instance/qr*' => Http::response(['data' => ['Qrcode' => 'QR_LOG_TEST']], 200),
+            '*/instance/pair*' => Http::response(['data' => ['PairingCode' => 'ABCD-1234']], 200),
+            '*/instance/logout*' => Http::response(['status' => 'logged_out'], 200),
+        ]);
+
+        $superAdmin = $this->createAccount('superAdmin', '967770000088');
+        $instance = $this->createWhatsAppInstance([
+            'api_key' => $secretKey,
+            'status' => 'disconnected',
+        ]);
+
+        // 1. إعادة اتصال سريع
+        $this->actingAs($superAdmin)->postJson(route('whatsapp-instances.reconnect', $instance))->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $superAdmin->id,
+            'action' => 'reconnect',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
+        // 2. طلب QR
+        $this->actingAs($superAdmin)->postJson(route('whatsapp-instances.qr', $instance))->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $superAdmin->id,
+            'action' => 'qr_request',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
+        // 3. طلب Pairing Code
+        $this->actingAs($superAdmin)->postJson(route('whatsapp-instances.pair', $instance), [
+            'phone' => '967781152674',
+        ])->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $superAdmin->id,
+            'action' => 'pair_request',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
+        // 4. فحص الحالة اليدوي
+        $this->actingAs($superAdmin)->getJson(route('whatsapp-instances.status', $instance) . '?source=manual')->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $superAdmin->id,
+            'action' => 'check_status',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
+        // 5. الفحص التلقائي (Polling) أثناء الانتظار لا يُغرق جدول السجلات
+        $countBeforePoll = \App\Models\activity_log::count();
+        $this->actingAs($superAdmin)->getJson(route('whatsapp-instances.status', $instance) . '?source=poll')->assertOk();
+        $this->assertSame($countBeforePoll, \App\Models\activity_log::count());
+
+        // 6. الفحص التلقائي (Polling) عند اكتمال الربط يسجل عملية connected
+        $this->actingAs($superAdmin)->getJson(route('whatsapp-instances.status', $instance) . '?source=poll')->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $superAdmin->id,
+            'action' => 'connected',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
+        // 7. تبديل التفعيل وتسجيل الخروج
+        $this->actingAs($superAdmin)->postJson(route('whatsapp-instances.toggle-active', $instance))->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $superAdmin->id,
+            'action' => 'toggle_active',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
+        $this->actingAs($superAdmin)->postJson(route('whatsapp-instances.logout', $instance))->assertOk();
+        $this->assertDatabaseHas('activity_logs', [
+            'admin_id' => $superAdmin->id,
+            'action' => 'logout',
+            'model_name' => 'WhatsAppInstance',
+            'model_id' => $instance->id,
+        ]);
+
+        // التأكد من عدم تسريب api_key أو رمز الربط داخل وصف السجلات
+        $allDescriptions = \App\Models\activity_log::pluck('description')->implode(' ');
+        $this->assertStringNotContainsString($secretKey, $allDescriptions);
+        $this->assertStringNotContainsString('ABCD-1234', $allDescriptions);
+    }
 }

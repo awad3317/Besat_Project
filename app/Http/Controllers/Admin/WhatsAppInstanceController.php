@@ -77,6 +77,12 @@ class WhatsAppInstanceController extends Controller
                 $instance->markConnected($phoneFromJid);
                 $instance->refresh();
 
+                $this->logActivity(
+                    'reconnect',
+                    $instance,
+                    "نجحت إعادة الاتصال السريع لنسخة الواتساب ({$this->instanceDisplayName($instance)})"
+                );
+
                 return response()->json([
                     'success' => true,
                     'connected' => true,
@@ -86,6 +92,12 @@ class WhatsAppInstanceController extends Controller
                     'message' => 'تمت إعادة الاتصال بنجاح.',
                 ]);
             }
+
+            $this->logActivity(
+                'reconnect',
+                $instance,
+                "فشلت محاولة إعادة الاتصال السريع لنسخة الواتساب ({$this->instanceDisplayName($instance)})"
+            );
 
             $statusCode = ! empty($reconnectResult['success']) ? 200 : 422;
 
@@ -98,6 +110,11 @@ class WhatsAppInstanceController extends Controller
             ], $statusCode);
         } catch (\Throwable $e) {
             Log::error("WhatsApp reconnect unexpected error [{$instance->name}]: " . $e->getMessage());
+            $this->logActivity(
+                'reconnect',
+                $instance,
+                "فشلت محاولة إعادة الاتصال السريع لنسخة الواتساب ({$this->instanceDisplayName($instance)}) بسبب خطأ في الاتصال بالسيرفر"
+            );
 
             return response()->json([
                 'success' => false,
@@ -121,6 +138,12 @@ class WhatsAppInstanceController extends Controller
                 $phoneFromJid = $this->extractPhoneFromJid($stateResult['jid'] ?? null);
                 $instance->markConnected($phoneFromJid);
                 $instance->refresh();
+
+                $this->logActivity(
+                    'qr_request',
+                    $instance,
+                    "طلب باركود (QR) لنسخة الواتساب ({$this->instanceDisplayName($instance)}) وتبيّن أنها متصلة بالفعل"
+                );
 
                 return response()->json([
                     'success' => true,
@@ -148,6 +171,12 @@ class WhatsAppInstanceController extends Controller
                 $instance->update(['status' => 'connecting']);
                 $instance->refresh();
 
+                $this->logActivity(
+                    'qr_request',
+                    $instance,
+                    "تم توليد باركود ربط (QR) لنسخة الواتساب ({$this->instanceDisplayName($instance)})"
+                );
+
                 return response()->json([
                     'success' => true,
                     'already_connected' => false,
@@ -158,6 +187,12 @@ class WhatsAppInstanceController extends Controller
                 ]);
             }
 
+            $this->logActivity(
+                'qr_request',
+                $instance,
+                "فشل توليد باركود ربط (QR) لنسخة الواتساب ({$this->instanceDisplayName($instance)})"
+            );
+
             return response()->json([
                 'success' => false,
                 'already_connected' => false,
@@ -165,6 +200,11 @@ class WhatsAppInstanceController extends Controller
             ], 422);
         } catch (\Throwable $e) {
             Log::error("WhatsApp requestQr unexpected error [{$instance->name}]: " . $e->getMessage());
+            $this->logActivity(
+                'qr_request',
+                $instance,
+                "فشل طلب باركود ربط (QR) لنسخة الواتساب ({$this->instanceDisplayName($instance)}) بسبب خطأ في الاتصال بالسيرفر"
+            );
 
             return response()->json([
                 'success' => false,
@@ -197,6 +237,12 @@ class WhatsAppInstanceController extends Controller
                 $instance->markConnected($phoneFromJid);
                 $instance->refresh();
 
+                $this->logActivity(
+                    'pair_request',
+                    $instance,
+                    "طلب رمز ربط (Pairing Code) لنسخة الواتساب ({$this->instanceDisplayName($instance)}) وتبيّن أنها متصلة بالفعل"
+                );
+
                 return response()->json([
                     'success' => true,
                     'already_connected' => true,
@@ -214,6 +260,12 @@ class WhatsAppInstanceController extends Controller
                 $instance->update(['status' => 'connecting']);
                 $instance->refresh();
 
+                $this->logActivity(
+                    'pair_request',
+                    $instance,
+                    "تم إصدار رمز ربط (Pairing Code) للرقم ({$cleanPhone}) في نسخة الواتساب ({$this->instanceDisplayName($instance)})"
+                );
+
                 return response()->json([
                     'success' => true,
                     'already_connected' => false,
@@ -224,6 +276,12 @@ class WhatsAppInstanceController extends Controller
                 ]);
             }
 
+            $this->logActivity(
+                'pair_request',
+                $instance,
+                "فشل إصدار رمز ربط (Pairing Code) للرقم ({$cleanPhone}) في نسخة الواتساب ({$this->instanceDisplayName($instance)})"
+            );
+
             return response()->json([
                 'success' => false,
                 'already_connected' => false,
@@ -232,6 +290,11 @@ class WhatsAppInstanceController extends Controller
             ], 422);
         } catch (\Throwable $e) {
             Log::error("WhatsApp requestPairingCode unexpected error [{$instance->name}]: " . $e->getMessage());
+            $this->logActivity(
+                'pair_request',
+                $instance,
+                "فشل طلب رمز ربط (Pairing Code) لنسخة الواتساب ({$this->instanceDisplayName($instance)}) بسبب خطأ في الاتصال بالسيرفر"
+            );
 
             return response()->json([
                 'success' => false,
@@ -245,8 +308,10 @@ class WhatsAppInstanceController extends Controller
     /**
      * فحص حالة نسخة واحدة (يُستخدم للفحص اليدوي ولـ Auto-Polling الآمن)
      */
-    public function checkStatus(WhatsAppInstance $instance): JsonResponse
+    public function checkStatus(Request $request, WhatsAppInstance $instance): JsonResponse
     {
+        $isPoll = $request->query('source') === 'poll';
+
         try {
             $stateResult = $this->evolutionApiService->checkConnectionState($instance->name, $instance->api_key);
             $state = $stateResult['instance']['state'] ?? 'close';
@@ -255,6 +320,14 @@ class WhatsAppInstanceController extends Controller
                 $phoneFromJid = $this->extractPhoneFromJid($stateResult['jid'] ?? null);
                 $instance->markConnected($phoneFromJid);
                 $instance->refresh();
+
+                $this->logActivity(
+                    $isPoll ? 'connected' : 'check_status',
+                    $instance,
+                    $isPoll
+                        ? "تم تأكيد ربط نسخة الواتساب ({$this->instanceDisplayName($instance)}) بنجاح وعادت للخدمة"
+                        : "تم فحص حالة نسخة الواتساب ({$this->instanceDisplayName($instance)}) — النتيجة: متصل"
+                );
 
                 return response()->json([
                     'success' => true,
@@ -266,6 +339,14 @@ class WhatsAppInstanceController extends Controller
                 ]);
             }
 
+            if (! $isPoll) {
+                $this->logActivity(
+                    'check_status',
+                    $instance,
+                    "تم فحص حالة نسخة الواتساب ({$this->instanceDisplayName($instance)}) — النتيجة: غير متصل ({$instance->status})"
+                );
+            }
+
             return response()->json([
                 'success' => true,
                 'connected' => false,
@@ -275,6 +356,14 @@ class WhatsAppInstanceController extends Controller
             ]);
         } catch (\Throwable $e) {
             Log::error("WhatsApp checkStatus unexpected error [{$instance->name}]: " . $e->getMessage());
+
+            if (! $isPoll) {
+                $this->logActivity(
+                    'check_status',
+                    $instance,
+                    "فشل فحص حالة نسخة الواتساب ({$this->instanceDisplayName($instance)}) بسبب خطأ في الاتصال بالسيرفر"
+                );
+            }
 
             return response()->json([
                 'success' => false,
@@ -296,16 +385,11 @@ class WhatsAppInstanceController extends Controller
             ]);
             $instance->refresh();
 
-            try {
-                ActivityLog::log(
-                    'update',
-                    'WhatsAppInstance',
-                    ($instance->is_active ? 'تم تفعيل' : 'تم إيقاف') . " نسخة الواتساب ({$instance->name})",
-                    $instance->id
-                );
-            } catch (\Throwable $e) {
-                // تجاهل خطأ السجل لضمان عدم تعطيل العملية
-            }
+            $this->logActivity(
+                'toggle_active',
+                $instance,
+                ($instance->is_active ? 'تم تفعيل' : 'تم إيقاف') . " نسخة الواتساب ({$this->instanceDisplayName($instance)})"
+            );
 
             return response()->json([
                 'success' => true,
@@ -333,6 +417,12 @@ class WhatsAppInstanceController extends Controller
             $loggedOut = $this->evolutionApiService->logoutInstance($instance->api_key);
 
             if (! $loggedOut) {
+                $this->logActivity(
+                    'logout',
+                    $instance,
+                    "فشلت محاولة تسجيل خروج نسخة الواتساب ({$this->instanceDisplayName($instance)})"
+                );
+
                 return response()->json([
                     'success' => false,
                     'message' => 'تعذر تسجيل الخروج من سيرفر الواتساب حالياً.',
@@ -342,16 +432,11 @@ class WhatsAppInstanceController extends Controller
             $instance->markDisconnected('تم تسجيل الخروج يدوياً من لوحة التحكم');
             $instance->refresh();
 
-            try {
-                ActivityLog::log(
-                    'update',
-                    'WhatsAppInstance',
-                    "تم تسجيل خروج نسخة الواتساب ({$instance->name}) يدوياً",
-                    $instance->id
-                );
-            } catch (\Throwable $e) {
-                // تجاهل خطأ السجل
-            }
+            $this->logActivity(
+                'logout',
+                $instance,
+                "تم تسجيل خروج نسخة الواتساب ({$this->instanceDisplayName($instance)}) يدوياً من لوحة التحكم"
+            );
 
             return response()->json([
                 'success' => true,
@@ -360,12 +445,49 @@ class WhatsAppInstanceController extends Controller
             ]);
         } catch (\Throwable $e) {
             Log::error("WhatsApp logout error [{$instance->name}]: " . $e->getMessage());
+            $this->logActivity(
+                'logout',
+                $instance,
+                "فشلت محاولة تسجيل خروج نسخة الواتساب ({$this->instanceDisplayName($instance)}) بسبب خطأ في الاتصال بالسيرفر"
+            );
 
             return response()->json([
                 'success' => false,
                 'message' => 'حدث خطأ أثناء محاولة تسجيل الخروج.',
             ], 422);
         }
+    }
+
+    /**
+     * تسجيل عمليات إدارة الواتساب في جدول activity_logs بشكل آمن (Fail-Safe)
+     */
+    private function logActivity(string $action, WhatsAppInstance $instance, string $description): void
+    {
+        try {
+            ActivityLog::log(
+                $action,
+                'WhatsAppInstance',
+                $description,
+                $instance->id
+            );
+        } catch (\Throwable $e) {
+            // تجاهل أي خطأ في السجل حتى لا يعطّل عملية الإدارة
+        }
+    }
+
+    /**
+     * اسم مقروء للنسخة يُستخدم في وصف سجل النشاطات بدون أي بيانات حساسة
+     */
+    private function instanceDisplayName(WhatsAppInstance $instance): string
+    {
+        $label = trim((string) ($instance->label ?? ''));
+        $name = trim((string) ($instance->name ?? ''));
+
+        if ($label !== '' && $label !== $name) {
+            return "{$label} - {$name}";
+        }
+
+        return $name !== '' ? $name : "#{$instance->id}";
     }
 
     /**
