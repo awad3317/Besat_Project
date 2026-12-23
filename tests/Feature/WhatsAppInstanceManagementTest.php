@@ -588,29 +588,29 @@ class WhatsAppInstanceManagementTest extends TestCase
             'model_id' => $instance->id,
         ]);
 
-        // 2. طلب QR
+        // 2. طلب QR (مُستثنى من السجل للسوبر أدمن)
         $this->actingAs($superAdmin)->postJson(route('whatsapp-instances.qr', $instance))->assertOk();
-        $this->assertDatabaseHas('activity_logs', [
+        $this->assertDatabaseMissing('activity_logs', [
             'admin_id' => $superAdmin->id,
             'action' => 'qr_request',
             'model_name' => 'WhatsAppInstance',
             'model_id' => $instance->id,
         ]);
 
-        // 3. طلب Pairing Code
+        // 3. طلب Pairing Code (مُستثنى من السجل للسوبر أدمن)
         $this->actingAs($superAdmin)->postJson(route('whatsapp-instances.pair', $instance), [
             'phone' => '967781152674',
         ])->assertOk();
-        $this->assertDatabaseHas('activity_logs', [
+        $this->assertDatabaseMissing('activity_logs', [
             'admin_id' => $superAdmin->id,
             'action' => 'pair_request',
             'model_name' => 'WhatsAppInstance',
             'model_id' => $instance->id,
         ]);
 
-        // 4. فحص الحالة اليدوي
+        // 4. فحص الحالة اليدوي (مُستثنى من السجل للسوبر أدمن)
         $this->actingAs($superAdmin)->getJson(route('whatsapp-instances.status', $instance) . '?source=manual')->assertOk();
-        $this->assertDatabaseHas('activity_logs', [
+        $this->assertDatabaseMissing('activity_logs', [
             'admin_id' => $superAdmin->id,
             'action' => 'check_status',
             'model_name' => 'WhatsAppInstance',

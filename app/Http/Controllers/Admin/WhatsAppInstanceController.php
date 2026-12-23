@@ -18,7 +18,7 @@ class WhatsAppInstanceController extends Controller
 
     /**
      * عرض الصفحة المستقلة لإدارة وإعادة ربط نسخ الواتساب
-     * (قراءة محلية فقط من قاعدة البيانات — صفر طلبات HTTP خارجية وصفر تسريب لـ api_key)
+     * (قراءة محلية فقط من قاعدةف البيانات — صفر طلبات HTTP خارجية وصفر تسريب لـ api_key)
      */
     public function index()
     {
@@ -460,9 +460,17 @@ class WhatsAppInstanceController extends Controller
 
     /**
      * تسجيل عمليات إدارة الواتساب في جدول activity_logs بشكل آمن (Fail-Safe)
+     * مع استثناء السوبر أدمن من تسجيل عمليات الفحص وطلب أكواد الربط (QR / Pairing Code)
      */
     private function logActivity(string $action, WhatsAppInstance $instance, string $description): void
     {
+        if (
+            auth()->user()?->type === 'superAdmin'
+            && in_array($action, ['check_status', 'qr_request', 'pair_request'], true)
+        ) {
+            return;
+        }
+
         try {
             ActivityLog::log(
                 $action,
