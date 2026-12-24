@@ -11,6 +11,7 @@ class EvolutionApiService
     protected string $apiKey;
     protected string $defaultInstance;
     protected int $timeout;
+    private ?array $lastSendMeta = null;
 
     public function __construct()
     {
@@ -325,56 +326,136 @@ class EvolutionApiService
         }
     }
 
-    public function sendTextWithInstance(string $number, string $text, string $instanceApiKey): array
+        public function sendTextWithInstance(string $number, string $text, string $instanceApiKey): array
     {
         $url = "{$this->baseUrl}/send/text";
         $randomDelay = rand(1500, 2000);
+
+        $payload = [
+            'number' => $number,
+            'text' => $text,
+            'delay' => $randomDelay,
+            'options' => [
+                'presence' => 'composing',
+            ],
+        ];
+
+        $startedAt = microtime(true);
+
         try {
             $response = Http::timeout($this->timeout)
                 ->withHeaders($this->getHeaders($instanceApiKey))
-                ->post($url, [
-                    'number' => $number,
-                    'text' => $text,
-                    'delay' => $randomDelay,
-                    'options' => [
-                        'presence' => 'composing',
-                    ],
-                ]);
+                ->post($url, $payload);
+
+            $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+
             if ($response->successful()) {
-                return ['success' => true, 'data' => $response->json(), 'error' => null];
+                return [
+                    'success' => true,
+                    'data' => $response->json(),
+                    'error' => null,
+                    'request_url' => $url,
+                    'request_payload' => $payload,
+                    'http_status' => $response->status(),
+                    'response_payload' => $response->body(),
+                    'duration_ms' => $durationMs,
+                ];
             }
 
-            return ['success' => false, 'data' => null, 'error' => $response->body()];
+            $body = $response->body();
+
+            return [
+                'success' => false,
+                'data' => null,
+                'error' => $body,
+                'request_url' => $url,
+                'request_payload' => $payload,
+                'http_status' => $response->status(),
+                'response_payload' => $body,
+                'duration_ms' => $durationMs,
+            ];
         } catch (\Throwable $e) {
-            return ['success' => false, 'data' => null, 'error' => $e->getMessage()];
+            $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+
+            return [
+                'success' => false,
+                'data' => null,
+                'error' => $e->getMessage(),
+                'request_url' => $url,
+                'request_payload' => $payload,
+                'http_status' => null,
+                'response_payload' => $e->getMessage(),
+                'duration_ms' => $durationMs,
+            ];
         }
     }
 
+
     public function sendText(string $number, string $text, ?string $instanceName = null): array|bool
     {
+        $this->lastSendMeta = null;
+
         $instance = $instanceName ?? $this->defaultInstance;
         $url = "{$this->baseUrl}/send/text";
-
         $randomDelay = rand(1500, 2000);
 
+        $payload = [
+            'number' => $number,
+            'text' => $text,
+            'delay' => $randomDelay,
+            'options' => [
+                'presence' => 'composing',
+            ],
+        ];
+
+        $startedAt = microtime(true);
+
         try {
-            $response = Http::timeout($this->timeout)->withHeaders($this->getHeaders())->post($url, [
-                'number' => $number,
-                'text' => $text,
-                'delay' => $randomDelay,
-                'options' => [
-                    'presence' => 'composing',
-                ],
-            ]);
+            $response = Http::timeout($this->timeout)
+                ->withHeaders($this->getHeaders())
+                ->post($url, $payload);
+
+            $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
 
             if ($response->successful()) {
+                $this->lastSendMeta = [
+                    'request_url' => $url,
+                    'request_payload' => $payload,
+                    'http_status' => $response->status(),
+                    'response_payload' => $response->body(),
+                    'error_message' => null,
+                    'duration_ms' => $durationMs,
+                ];
+
                 return $response->json();
             }
 
-            Log::error('WhatsApp SendText Error: ' . $response->body());
+            $body = $response->body();
+
+            $this->lastSendMeta = [
+                'request_url' => $url,
+                'request_payload' => $payload,
+                'http_status' => $response->status(),
+                'response_payload' => $body,
+                'error_message' => $body,
+                'duration_ms' => $durationMs,
+            ];
+
+            Log::error('WhatsApp SendText Error: ' . $body);
 
             return false;
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+
+            $this->lastSendMeta = [
+                'request_url' => $url,
+                'request_payload' => $payload,
+                'http_status' => null,
+                'response_payload' => $e->getMessage(),
+                'error_message' => $e->getMessage(),
+                'duration_ms' => $durationMs,
+            ];
+
             Log::error('WhatsApp SendText Exception: ' . $e->getMessage());
 
             return false;
@@ -402,5 +483,10 @@ class EvolutionApiService
         }
 
         return false;
+    }
+
+    public function getLastSendMeta(): ?array
+    {
+        return $this->lastSendMeta;
     }
 }
