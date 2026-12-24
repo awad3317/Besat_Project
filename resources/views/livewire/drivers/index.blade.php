@@ -124,7 +124,7 @@
                     {{ $this->stats['highest_indebted_name'] }}
                 </h4>
                 <p class="mt-1 text-sm font-medium text-brand-500">
-                    {{ number_format($this->stats['highest_indebted_amount'], 2) }} رس
+                    {{ number_format($this->stats['highest_indebted_amount'], 2) }} ري
                 </p>
             </div>
         </div>
@@ -144,7 +144,7 @@
                     {{ $this->stats['highest_dues_name'] }}
                 </h4>
                 <p class="mt-1 text-sm font-medium text-brand-500">
-                    {{ number_format($this->stats['highest_dues_amount'], 2) }} رس
+                    {{ number_format($this->stats['highest_dues_amount'], 2) }} ري
                 </p>
             </div>
         </div>
