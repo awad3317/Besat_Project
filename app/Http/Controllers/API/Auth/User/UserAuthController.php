@@ -4,12 +4,14 @@ namespace App\Http\Controllers\API\Auth\User;
 
 use App\Classes\ApiResponseClass;
 use App\Http\Controllers\Controller;
+use App\Models\WhatsAppMessageLog;
 use App\Repositories\AppSettingRepository;
 use App\Repositories\UserDeviceRepository;
 use App\Repositories\UserRepository;
 use App\Services\Evolution\OTPService;
 use App\Services\WhatsApp\WhatsAppMessageLogService;
 use Exception;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -67,6 +69,19 @@ class UserAuthController extends Controller
                         'phone'        => $fields['phone'],
                         'otp_required' => true
                     ], 'تم إرسال رمز التحقق إلى الواتساب للرقم: ' . $fields['phone']);
+                }
+
+                // منع التسجيل والتجاوز إذا كان الرقم لا يملك واتساب أو صيغته غير صالحة
+                if ($this->otpService->isInvalidRecipientError()) {
+                    if (in_array(SoftDeletes::class, class_uses_recursive($user), true)) {
+                        $user->forceDelete();
+                    } else {
+                        $user->delete();
+                    }
+
+                    $errorMessage = $this->invalidWhatsAppMessage();
+
+                    return ApiResponseClass::sendError($errorMessage, ['phone' => [$errorMessage]], 422);
                 }
             }
 
@@ -145,6 +160,13 @@ class UserAuthController extends Controller
                         'otp_required' => true
                     ], 'تم إرسال رمز التحقق (OTP) إلى رقمك.');
                 }
+
+                // منع الدخول والتجاوز إذا كان الرقم لا يملك واتساب أو صيغته غير صالحة
+                if ($this->otpService->isInvalidRecipientError()) {
+                    $errorMessage = $this->invalidWhatsAppMessage();
+
+                    return ApiResponseClass::sendError($errorMessage, ['phone' => [$errorMessage]], 422);
+                }
             }
 
             if (is_null($user->phone_verified_at)) {
@@ -175,6 +197,15 @@ class UserAuthController extends Controller
             Log::error('Error in user login process: ' . $e->getMessage());
             return ApiResponseClass::sendError('حدث خطأ أثناء محاولة تسجيل الدخول. يرجى المحاولة لاحقاً.', $e->getMessage(), 500);
         }
+    }
+
+    private function invalidWhatsAppMessage(): string
+    {
+        if ($this->otpService->getLastErrorCode() === WhatsAppMessageLog::ERROR_BAD_REQUEST_400) {
+            return 'صيغة رقم الهاتف غير صالحة، يرجى التحقق من الرقم والمحاولة مرة أخرى.';
+        }
+
+        return 'رقم الهاتف غير مسجل في واتساب، يرجى إدخال رقم مرتبط بحساب واتساب.';
     }
 
     public function logout(Request $request)

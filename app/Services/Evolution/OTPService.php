@@ -16,6 +16,8 @@ class OTPService
 
     private ?string $lastCorrelationId = null;
 
+    private ?string $lastErrorCode = null;
+
     public function __construct(
         private EvolutionApiService $evolutionApiService,
         private OtpRepository $OtpRepository,
@@ -28,6 +30,19 @@ class OTPService
     public function getLastCorrelationId(): ?string
     {
         return $this->lastCorrelationId;
+    }
+
+    public function getLastErrorCode(): ?string
+    {
+        return $this->lastErrorCode;
+    }
+
+    public function isInvalidRecipientError(): bool
+    {
+        return in_array($this->lastErrorCode, [
+            WhatsAppMessageLog::ERROR_NOT_REGISTERED,
+            WhatsAppMessageLog::ERROR_BAD_REQUEST_400,
+        ], true);
     }
 
     public function generateOTP($phone, $purpose)
@@ -87,6 +102,7 @@ class OTPService
     public function sendOtp($phone, string $otp, array $context = []): bool
     {
         $this->lastCorrelationId = null;
+        $this->lastErrorCode = null;
 
         $rawPhone = (string) $phone;
         $normalizedPhone = $this->logService->normalizePhone($rawPhone);
@@ -117,6 +133,7 @@ class OTPService
         try {
             $metaResponse = $this->metaCloudOtpService->sendOtp($phoneToSend, $otp);
             $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+            $this->lastErrorCode = null;
 
             $this->logService->logAttempt([
                 'correlation_id' => $correlationId,
@@ -146,6 +163,8 @@ class OTPService
             $httpStatus = is_array($decodedError) && isset($decodedError['http_status'])
                 ? (int) $decodedError['http_status']
                 : null;
+            $detectedErrorCode = $this->logService->detectErrorCode($e->getMessage(), $e->getMessage(), $httpStatus);
+            $this->lastErrorCode = $detectedErrorCode;
 
             $this->logService->logAttempt([
                 'correlation_id' => $correlationId,
@@ -164,6 +183,7 @@ class OTPService
                 'request_payload' => $metaRequestPayload,
                 'http_status' => $httpStatus,
                 'response_payload' => $e->getMessage(),
+                'error_code' => $detectedErrorCode,
                 'error_message' => $e->getMessage(),
                 'duration_ms' => $durationMs,
             ]);
@@ -251,6 +271,8 @@ class OTPService
                 'phone' => $phone,
             ]);
 
+            $this->lastErrorCode = WhatsAppMessageLog::ERROR_NO_ACTIVE_INSTANCE;
+
             $this->logService->logAttempt([
                 'correlation_id' => $correlationId,
                 'user_id' => $context['user_id'] ?? null,
@@ -281,6 +303,19 @@ class OTPService
 
             $isSent = (bool) ($result['success'] ?? false);
             $error = $isSent ? '' : (string) ($result['error'] ?? '');
+            $httpStatus = isset($result['http_status']) ? (int) $result['http_status'] : null;
+            $rawResponsePayload = $result['response_payload'] ?? ($isSent ? ($result['data'] ?? null) : $error);
+
+            $detectedErrorCode = null;
+            if (! $isSent) {
+                $responseStr = is_string($rawResponsePayload)
+                    ? $rawResponsePayload
+                    : ($rawResponsePayload !== null ? json_encode($rawResponsePayload, JSON_UNESCAPED_UNICODE) : null);
+                $detectedErrorCode = $this->logService->detectErrorCode($error, $responseStr, $httpStatus);
+                $this->lastErrorCode = $detectedErrorCode;
+            } else {
+                $this->lastErrorCode = null;
+            }
 
             $this->logService->logAttempt([
                 'correlation_id' => $correlationId,
@@ -297,8 +332,9 @@ class OTPService
                 'auth_outcome' => WhatsAppMessageLog::OUTCOME_PENDING,
                 'request_url' => $result['request_url'] ?? null,
                 'request_payload' => $result['request_payload'] ?? null,
-                'http_status' => $result['http_status'] ?? null,
-                'response_payload' => $result['response_payload'] ?? ($isSent ? ($result['data'] ?? null) : $error),
+                'http_status' => $httpStatus,
+                'response_payload' => $rawResponsePayload,
+                'error_code' => $detectedErrorCode,
                 'error_message' => $isSent ? null : $error,
                 'duration_ms' => $result['duration_ms'] ?? null,
             ]);
@@ -310,19 +346,24 @@ class OTPService
             }
 
             Log::error("WhatsApp SendText Failed [{$instance->name}]: {$error}");
-            $errorLower = mb_strtolower($error);
 
-            // الرقم غير مسجل في واتساب: لا نعاقب النسخة ولا نجرّب بقية الأرقام
-            if (str_contains($errorLower, 'not registered') || str_contains($errorLower, 'not on whatsapp')) {
+            // الرقم غير مسجل في واتساب أو صيغته غير صالحة: لا نعاقب النسخة ولا نجرّب بقية الأرقام
+            if (in_array($detectedErrorCode, [
+                WhatsAppMessageLog::ERROR_NOT_REGISTERED,
+                WhatsAppMessageLog::ERROR_BAD_REQUEST_400,
+            ], true)) {
                 return false;
             }
 
-            if (str_contains($errorLower, 'device jid')) {
+            if ($detectedErrorCode === WhatsAppMessageLog::ERROR_DEVICE_JID_MISSING) {
                 $instance->markDisconnected($error);
-            } elseif (str_contains($errorLower, 'error 463') || str_contains($errorLower, 'status 463')) {
+            } elseif ($detectedErrorCode === WhatsAppMessageLog::ERROR_463) {
                 // تقييد مؤقت من واتساب (Reach-out Timelock): تهدئة ساعتين والانتقال للنسخة التالية
                 $instance->markCooldown($error, 120);
-            } elseif (str_contains($errorLower, 'timed out') || str_contains($errorLower, 'curl error')) {
+            } elseif (in_array($detectedErrorCode, [
+                WhatsAppMessageLog::ERROR_TIMEOUT,
+                WhatsAppMessageLog::ERROR_CONNECTION_REFUSED,
+            ], true)) {
                 $instance->markCooldown($error, 10);
             }
         }
@@ -347,6 +388,20 @@ class OTPService
             $response = $this->evolutionApiService->sendText($phone, $message);
             $meta = $this->evolutionApiService->getLastSendMeta() ?? [];
             $isSent = $response !== false;
+            $httpStatus = isset($meta['http_status']) ? (int) $meta['http_status'] : null;
+            $rawResponsePayload = $meta['response_payload'] ?? ($isSent ? $response : null);
+            $errorMsg = $isSent ? null : ($meta['error_message'] ?? 'Legacy Evolution sendText returned false.');
+
+            $detectedErrorCode = null;
+            if (! $isSent) {
+                $responseStr = is_string($rawResponsePayload)
+                    ? $rawResponsePayload
+                    : ($rawResponsePayload !== null ? json_encode($rawResponsePayload, JSON_UNESCAPED_UNICODE) : null);
+                $detectedErrorCode = $this->logService->detectErrorCode($errorMsg, $responseStr, $httpStatus);
+                $this->lastErrorCode = $detectedErrorCode;
+            } else {
+                $this->lastErrorCode = null;
+            }
 
             $this->logService->logAttempt([
                 'correlation_id' => $correlationId,
@@ -363,15 +418,23 @@ class OTPService
                 'auth_outcome' => WhatsAppMessageLog::OUTCOME_PENDING,
                 'request_url' => $meta['request_url'] ?? null,
                 'request_payload' => $meta['request_payload'] ?? null,
-                'http_status' => $meta['http_status'] ?? null,
-                'response_payload' => $meta['response_payload'] ?? ($isSent ? $response : null),
-                'error_message' => $isSent ? null : ($meta['error_message'] ?? 'Legacy Evolution sendText returned false.'),
+                'http_status' => $httpStatus,
+                'response_payload' => $rawResponsePayload,
+                'error_code' => $detectedErrorCode,
+                'error_message' => $errorMsg,
                 'duration_ms' => $meta['duration_ms'] ?? null,
             ]);
 
             return $isSent;
         } catch (\Throwable $e) {
             $meta = $this->evolutionApiService->getLastSendMeta() ?? [];
+            $httpStatus = isset($meta['http_status']) ? (int) $meta['http_status'] : null;
+            $rawResponsePayload = $meta['response_payload'] ?? $e->getMessage();
+            $responseStr = is_string($rawResponsePayload)
+                ? $rawResponsePayload
+                : json_encode($rawResponsePayload, JSON_UNESCAPED_UNICODE);
+            $detectedErrorCode = $this->logService->detectErrorCode($e->getMessage(), $responseStr, $httpStatus);
+            $this->lastErrorCode = $detectedErrorCode;
 
             $this->logService->logAttempt([
                 'correlation_id' => $correlationId,
@@ -388,8 +451,9 @@ class OTPService
                 'auth_outcome' => WhatsAppMessageLog::OUTCOME_PENDING,
                 'request_url' => $meta['request_url'] ?? null,
                 'request_payload' => $meta['request_payload'] ?? null,
-                'http_status' => $meta['http_status'] ?? null,
-                'response_payload' => $meta['response_payload'] ?? $e->getMessage(),
+                'http_status' => $httpStatus,
+                'response_payload' => $rawResponsePayload,
+                'error_code' => $detectedErrorCode,
                 'error_message' => $e->getMessage(),
                 'duration_ms' => $meta['duration_ms'] ?? null,
             ]);
