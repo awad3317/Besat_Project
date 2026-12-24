@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WhatsAppMessageLog extends Model
 {
+    use MassPrunable;
+
     protected $table = 'whatsapp_message_logs';
 
     // حالات الإرسال
@@ -34,6 +37,7 @@ class WhatsAppMessageLog extends Model
     public const ERROR_CONNECTION_REFUSED = 'connection_refused';
     public const ERROR_BAD_REQUEST_400 = 'bad_request_400';
     public const ERROR_NO_ACTIVE_INSTANCE = 'no_active_instance';
+    public const ERROR_OTP_DISABLED = 'otp_disabled';
     public const ERROR_OTHER = 'other';
 
     protected $fillable = [
@@ -69,7 +73,17 @@ class WhatsAppMessageLog extends Model
         'verified_at' => 'datetime',
     ];
 
+    public function prunable(): Builder
+    {
+        return static::where('created_at', '<=', now()->subDays(90));
+    }
+
     public function instance(): BelongsTo
+    {
+        return $this->belongsTo(WhatsAppInstance::class, 'whatsapp_instance_id');
+    }
+
+    public function whatsappInstance(): BelongsTo
     {
         return $this->belongsTo(WhatsAppInstance::class, 'whatsapp_instance_id');
     }

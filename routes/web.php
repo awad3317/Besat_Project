@@ -64,6 +64,11 @@ Route::middleware('auth')->group(function () {
             Route::post('/{instance}/logout', [WhatsAppInstanceController::class, 'logout'])->name('logout');
         });
     });
+
+    // سجلات رسائل الواتساب (متاحة لـ superAdmin فقط)
+    Route::get('/whatsapp-logs', fn () => view('pages.whatsapp-logs.index'))
+        ->name('whatsapp-logs.index')
+        ->middleware(['superAdmin']);
 });
 
 require __DIR__.'/auth.php';

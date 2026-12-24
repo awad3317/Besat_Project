@@ -32,7 +32,7 @@
   <div class="flex overflow-y-auto flex-col duration-300 ease-linear no-scrollbar">
     <!-- Sidebar Menu -->
     <nav x-data="{ selected: $persist('Dashboard') }"
-      x-init="if (@js(request()->routeIs('whatsapp-instances.*'))) { selected = 'setting'; }">
+      x-init="if (@js(request()->routeIs('whatsapp-instances.*', 'whatsapp-logs.*'))) { selected = 'setting'; }">
       <!-- Menu Group -->
       <div>
         {{-- <h3 class="mb-4 text-xs uppercase leading-[20px] text-gray-400">
@@ -296,6 +296,9 @@
               class="flex relative items-center menu-item group" :class="(selected === 'setting') 
                             || window.location.href.includes('{{ route('systems.index') }}')
                             || window.location.href.includes('{{ route('whatsapp-instances.index') }}')
+                            @if (Auth::user()?->type === 'superAdmin')
+                            || window.location.href.includes('{{ route('whatsapp-logs.index') }}')
+                            @endif
                             || window.location.href.includes('{{ route('notifications.index') }}')
                             || window.location.href.includes('{{ route('admins.index') }}')
                             || window.location.href.includes('{{ route('log.index') }}')
@@ -344,6 +347,14 @@
                   </li>
                 @endif
                 @if (Auth::user()?->type === 'superAdmin')
+                  <li>
+                    <a href="{{ route('whatsapp-logs.index') }}" @click="selected = 'setting'"
+                      class="menu-dropdown-item group flex items-center gap-2"
+                      :class="window.location.href.includes('{{ route('whatsapp-logs.index') }}') ?
+                                              'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                      <span>سجلات رسائل الواتساب</span>
+                    </a>
+                  </li>
                   <li>
                     <a href="{{ route('admins.index') }}" class="menu-dropdown-item group" :class="window.location.href.includes('{{ route('admins.index') }}') ?
                                               'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">

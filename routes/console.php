@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('whatsapp:sync-instances')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+Schedule::command('model:prune', [
+    '--model' => [\App\Models\WhatsAppMessageLog::class],
+])->daily()->withoutOverlapping();

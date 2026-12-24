@@ -33,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('request.create', \App\Livewire\Request\Create::class);
         Livewire::component('request.index',\App\Livewire\Request\Index::class);
         Livewire::component('systems.settings', \App\Livewire\Systems\Settings::class);
+        Livewire::component('whatsapp-logs.index', \App\Livewire\WhatsAppLogs\Index::class);
 
         $this->configureOtpRateLimiters();
     }
