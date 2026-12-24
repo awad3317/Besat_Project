@@ -14,8 +14,8 @@
                 </svg>
             </div>
             <div class="mt-3 w-full">
-                <span class="text-xs text-gray-500 dark:text-gray-400">إجمالي المحاولات</span>
-                <div class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['total']) }}</div>
+                <span class="text-xs wal-text-muted">إجمالي المحاولات</span>
+                <div class="mt-1 text-xl font-bold wal-text-primary">{{ number_format($stats['total']) }}</div>
             </div>
         </button>
 
@@ -32,8 +32,8 @@
                 <span class="wal-badge wal-badge-sent" dir="ltr">{{ number_format($stats['success_rate'], 1) }}%</span>
             </div>
             <div class="mt-3 w-full">
-                <span class="text-xs text-gray-500 dark:text-gray-400">تم الإرسال</span>
-                <div class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['sent']) }}</div>
+                <span class="text-xs wal-text-muted">تم الإرسال</span>
+                <div class="mt-1 text-xl font-bold wal-text-primary">{{ number_format($stats['sent']) }}</div>
             </div>
         </button>
 
@@ -47,8 +47,8 @@
                 </svg>
             </div>
             <div class="mt-3 w-full">
-                <span class="text-xs text-gray-500 dark:text-gray-400">فشل الإرسال</span>
-                <div class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['failed']) }}</div>
+                <span class="text-xs wal-text-muted">فشل الإرسال</span>
+                <div class="mt-1 text-xl font-bold wal-text-primary">{{ number_format($stats['failed']) }}</div>
             </div>
         </button>
 
@@ -78,8 +78,8 @@
                 </svg>
             </div>
             <div class="mt-3 w-full">
-                <span class="text-xs text-gray-500 dark:text-gray-400">تحققوا بـ OTP</span>
-                <div class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['verified']) }}</div>
+                <span class="text-xs wal-text-muted">تحققوا بـ OTP</span>
+                <div class="mt-1 text-xl font-bold wal-text-primary">{{ number_format($stats['verified']) }}</div>
             </div>
         </button>
 
@@ -93,8 +93,8 @@
                 </svg>
             </div>
             <div class="mt-3 w-full">
-                <span class="text-xs text-gray-500 dark:text-gray-400">غير مسجّلة في واتساب</span>
-                <div class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['not_registered']) }}</div>
+                <span class="text-xs wal-text-muted">غير مسجّلة في واتساب</span>
+                <div class="mt-1 text-xl font-bold wal-text-primary">{{ number_format($stats['not_registered']) }}</div>
             </div>
         </button>
     </div>
@@ -235,10 +235,10 @@
 
     {{-- 3. الجدول كثيف البيانات (Data-Dense Table) --}}
     <div class="wal-panel overflow-hidden">
-        <div class="flex flex-wrap gap-2 justify-between items-center px-5 py-3.5 border-b border-gray-100 dark:border-gray-800">
+        <div class="wal-border-b flex flex-wrap gap-2 justify-between items-center px-5 py-3.5">
             <div>
-                <h2 class="text-base font-bold text-gray-800 dark:text-white/90">سجلات محاولات رسائل الواتساب</h2>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <h2 class="text-base font-bold wal-text-strong">سجلات محاولات رسائل الواتساب</h2>
+                <p class="text-xs wal-text-muted mt-0.5">
                     @if ($logs->total() > 0)
                         عرض {{ $logs->firstItem() }} – {{ $logs->lastItem() }} من أصل {{ number_format($logs->total()) }} سجل
                     @else
@@ -273,31 +273,31 @@
                         <tr wire:key="wa-log-row-{{ $log->id }}" class="{{ $isBypassed ? 'is-bypass-row' : '' }}">
                             {{-- الوقت --}}
                             <td style="white-space: nowrap;">
-                                <div class="font-semibold text-gray-800 dark:text-white/90" dir="ltr">
+                                <div class="font-semibold wal-text-strong" dir="ltr">
                                     {{ $log->created_at?->format('Y-m-d') }}
                                 </div>
-                                <div class="text-xs text-gray-500 dark:text-gray-400" dir="ltr">
+                                <div class="text-xs wal-text-muted" dir="ltr">
                                     {{ $log->created_at?->format('h:i:s A') }}
                                 </div>
                             </td>
 
                             {{-- المستلم واسم الحساب --}}
                             <td>
-                                <div class="font-bold text-gray-900 dark:text-white" dir="ltr" style="text-align: right;">
+                                <div class="font-bold wal-text-primary" dir="ltr" style="text-align: right;">
                                     {{ $log->recipient_phone ?: '—' }}
                                 </div>
                                 @if ($log->raw_recipient_phone && $log->raw_recipient_phone !== $log->recipient_phone)
-                                    <div class="text-[11px] text-gray-400" dir="ltr" style="text-align: right;">
+                                    <div class="text-[11px] wal-text-subtle" dir="ltr" style="text-align: right;">
                                         خام: {{ $log->raw_recipient_phone }}
                                     </div>
                                 @endif
                                 <div class="flex flex-wrap gap-1.5 items-center mt-0.5">
                                     @if ($account)
-                                        <a href="{{ $account['url'] }}" class="wal-profile-link text-xs font-medium text-gray-600 dark:text-gray-300">
+                                        <a href="{{ $account['url'] }}" class="wal-profile-link text-xs font-medium">
                                             {{ $account['name'] }}
                                         </a>
                                     @elseif ($log->user_id)
-                                        <span class="text-xs text-gray-500 dark:text-gray-400">#{{ $log->user_id }}</span>
+                                        <span class="text-xs wal-text-muted">#{{ $log->user_id }}</span>
                                     @endif
                                     @if ($log->user_type)
                                         <span class="wal-badge wal-badge-neutral" style="font-size: 0.63rem; padding: 0.08rem 0.4rem;">
@@ -309,14 +309,14 @@
 
                             {{-- الغرض --}}
                             <td style="white-space: nowrap;">
-                                <span class="font-medium text-gray-700 dark:text-gray-300">
+                                <span class="font-medium wal-text-body">
                                     {{ $this->purposeLabel($log->purpose) }}
                                 </span>
                             </td>
 
                             {{-- النسخة المرسِلة والمزوّد --}}
                             <td>
-                                <div class="font-semibold text-gray-800 dark:text-white/90" style="max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $instanceLabel }}">
+                                <div class="font-semibold wal-text-strong" style="max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $instanceLabel }}">
                                     {{ $instanceLabel }}
                                 </div>
                                 <div class="mt-0.5 flex gap-1.5 items-center">
@@ -333,7 +333,7 @@
                                 @else
                                     <span class="wal-badge wal-badge-failed">فشل</span>
                                 @endif
-                                <div class="mt-1 flex gap-2 items-center text-[11px] text-gray-500 dark:text-gray-400" dir="ltr" style="justify-content: flex-end;">
+                                <div class="mt-1 flex gap-2 items-center text-[11px] wal-text-muted" dir="ltr" style="justify-content: flex-end;">
                                     @if ($log->http_status)
                                         <span>HTTP {{ $log->http_status }}</span>
                                     @endif
@@ -363,7 +363,7 @@
                                         {{ $this->errorCodeLabel($log->error_code) }}
                                     </span>
                                 @else
-                                    <span class="text-gray-400">—</span>
+                                    <span class="wal-text-subtle">—</span>
                                 @endif
                             </td>
 
@@ -378,7 +378,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center text-sm text-gray-500 dark:text-gray-400">
+                            <td colspan="8" class="px-6 py-12 text-center text-sm wal-text-muted">
                                 لا توجد سجلات رسائل واتساب مطابقة لخيارات البحث والفلترة الحالية.
                             </td>
                         </tr>
@@ -389,7 +389,9 @@
 
         {{-- التصفح --}}
         @if ($logs->hasPages())
-            {{ $logs->links() }}
+            <div class="wal-pagination">
+                {{ $logs->links() }}
+            </div>
         @endif
     </div>
 
@@ -406,14 +408,14 @@
 
             <div class="wal-modal-box relative w-full max-w-4xl overflow-hidden" style="z-index: 10;">
                 {{-- Header --}}
-                <div class="flex flex-wrap gap-3 justify-between items-center px-5 py-4 border-b border-gray-200 dark:border-gray-800">
+                <div class="wal-border-b flex flex-wrap gap-3 justify-between items-center px-5 py-4">
                     <div>
-                        <h3 class="text-base font-bold text-gray-900 dark:text-white">
+                        <h3 class="text-base font-bold wal-text-primary">
                             تفاصيل سجل الواتساب #{{ $selectedLog->id }}
                         </h3>
-                        <div class="mt-1 flex flex-wrap gap-2 items-center text-xs text-gray-500 dark:text-gray-400">
+                        <div class="mt-1 flex flex-wrap gap-2 items-center text-xs wal-text-muted">
                             <span>Correlation ID:</span>
-                            <code dir="ltr" class="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200">{{ $selectedLog->correlation_id }}</code>
+                            <code dir="ltr" class="wal-code-inline">{{ $selectedLog->correlation_id }}</code>
                             <button type="button"
                                     @click="navigator.clipboard?.writeText(@js($selectedLog->correlation_id)); copied = true; setTimeout(() => copied = false, 2000)"
                                     class="wal-detail-btn" style="padding: 0.15rem 0.5rem; font-size: 0.68rem;">
@@ -433,31 +435,31 @@
                     <div class="wal-filters-grid">
                         <div class="wal-meta-box">
                             <div class="wal-label">الرقم المنظّف</div>
-                            <div class="text-sm font-bold text-gray-900 dark:text-white" dir="ltr" style="text-align: right;">
+                            <div class="text-sm font-bold wal-text-primary" dir="ltr" style="text-align: right;">
                                 {{ $selectedLog->recipient_phone ?: '—' }}
                             </div>
                         </div>
                         <div class="wal-meta-box">
                             <div class="wal-label">الرقم الخام</div>
-                            <div class="text-sm font-semibold text-gray-700 dark:text-gray-300" dir="ltr" style="text-align: right;">
+                            <div class="text-sm font-semibold wal-text-body" dir="ltr" style="text-align: right;">
                                 {{ $selectedLog->raw_recipient_phone ?: 'مطابق للمنظّف' }}
                             </div>
                         </div>
                         <div class="wal-meta-box">
                             <div class="wal-label">عنوان IP</div>
-                            <div class="text-sm font-semibold text-gray-800 dark:text-gray-200" dir="ltr" style="text-align: right;">
+                            <div class="text-sm font-semibold wal-text-strong" dir="ltr" style="text-align: right;">
                                 {{ $selectedLog->ip_address ?: '—' }}
                             </div>
                         </div>
                         <div class="wal-meta-box">
                             <div class="wal-label">معرّف الجهاز (Device ID)</div>
-                            <div class="text-xs font-semibold text-gray-800 dark:text-gray-200 break-all" dir="ltr" style="text-align: right;">
+                            <div class="text-xs font-semibold wal-text-strong break-all" dir="ltr" style="text-align: right;">
                                 {{ $selectedLog->device_id ?: '—' }}
                             </div>
                         </div>
                         <div class="wal-meta-box">
                             <div class="wal-label">الحساب / النوع</div>
-                            <div class="text-xs font-semibold text-gray-800 dark:text-gray-200">
+                            <div class="text-xs font-semibold wal-text-strong">
                                 @if ($selAccount)
                                     <a href="{{ $selAccount['url'] }}" class="wal-profile-link">{{ $selAccount['name'] }}</a>
                                 @elseif ($selectedLog->user_id)
@@ -470,19 +472,19 @@
                         </div>
                         <div class="wal-meta-box">
                             <div class="wal-label">وقت التحقق / التجاوز</div>
-                            <div class="text-xs font-semibold text-gray-800 dark:text-gray-200" dir="ltr" style="text-align: right;">
+                            <div class="text-xs font-semibold wal-text-strong" dir="ltr" style="text-align: right;">
                                 {{ $selectedLog->verified_at ? $selectedLog->verified_at->format('Y-m-d h:i:s A') : '—' }}
                             </div>
                         </div>
                         <div class="wal-meta-box">
                             <div class="wal-label">الغرض / نتيجة الدخول</div>
-                            <div class="text-xs font-bold text-gray-800 dark:text-gray-200">
+                            <div class="text-xs font-bold wal-text-strong">
                                 {{ $this->purposeLabel($selectedLog->purpose) }} — {{ $this->authOutcomeLabel($selectedLog->auth_outcome) }}
                             </div>
                         </div>
                         <div class="wal-meta-box">
                             <div class="wal-label">HTTP / زمن الاستجابة</div>
-                            <div class="text-xs font-bold text-gray-800 dark:text-gray-200" dir="ltr" style="text-align: right;">
+                            <div class="text-xs font-bold wal-text-strong" dir="ltr" style="text-align: right;">
                                 {{ $selectedLog->http_status ? 'HTTP ' . $selectedLog->http_status : 'HTTP —' }}
                                 / {{ ! is_null($selectedLog->duration_ms) ? number_format($selectedLog->duration_ms) . ' ms' : '—' }}
                             </div>
@@ -492,13 +494,13 @@
                     {{-- نص الرسالة --}}
                     <div>
                         <div class="wal-label">نص الرسالة (message_body)</div>
-                        <div class="wal-meta-box text-xs leading-relaxed text-gray-800 dark:text-gray-200" style="white-space: pre-wrap;">{{ $selectedLog->message_body ?: 'لا يوجد نص مسجّل' }}</div>
+                        <div class="wal-meta-box text-xs leading-relaxed wal-text-strong" style="white-space: pre-wrap;">{{ $selectedLog->message_body ?: 'لا يوجد نص مسجّل' }}</div>
                     </div>
 
                     {{-- رسالة الخطأ الكاملة --}}
                     @if ($selectedLog->error_message)
                         <div>
-                            <div class="wal-label" style="color: #b42318;">رسالة الخطأ الكاملة ({{ $this->errorCodeLabel($selectedLog->error_code) }})</div>
+                            <div class="wal-label wal-error-label">رسالة الخطأ الكاملة ({{ $this->errorCodeLabel($selectedLog->error_code) }})</div>
                             <pre class="wal-code-block" dir="ltr" style="border-color: rgba(240, 68, 56, 0.45); color: #fda29b;">{{ $selectedLog->error_message }}</pre>
                         </div>
                     @endif
@@ -513,9 +515,9 @@
                                 <div class="wal-chain-item {{ $step->id === $selectedLog->id ? 'is-current' : '' }}">
                                     <div class="flex flex-wrap gap-2 justify-between items-center text-xs">
                                         <div class="flex flex-wrap gap-2 items-center">
-                                            <span class="font-bold text-gray-800 dark:text-white">#{{ $step->id }}</span>
+                                            <span class="font-bold wal-text-primary">#{{ $step->id }}</span>
                                             <span class="wal-badge wal-badge-info">{{ $this->providerLabel($step->provider) }}</span>
-                                            <span class="font-semibold text-gray-700 dark:text-gray-300">
+                                            <span class="font-semibold wal-text-body">
                                                 {{ $step->whatsappInstance?->label ?: ($step->whatsappInstance?->name ?: ($step->sender_name ?: '—')) }}
                                             </span>
                                             @if ($step->status === \App\Models\WhatsAppMessageLog::STATUS_SENT)
@@ -528,7 +530,7 @@
                                             @endif
                                         </div>
 
-                                        <div class="flex gap-2 items-center text-[11px] text-gray-500 dark:text-gray-400" dir="ltr">
+                                        <div class="flex gap-2 items-center text-[11px] wal-text-muted" dir="ltr">
                                             @if ($step->http_status)<span>HTTP {{ $step->http_status }}</span>@endif
                                             @if (! is_null($step->duration_ms))<span>{{ number_format($step->duration_ms) }} ms</span>@endif
                                             <span>{{ $step->created_at?->format('H:i:s') }}</span>

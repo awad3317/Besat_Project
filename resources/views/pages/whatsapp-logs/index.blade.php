@@ -366,11 +366,100 @@
             background-color: rgba(220, 104, 3, 0.12);
         }
         .wal-profile-link {
+            color: #475467;
             transition: color 0.15s ease;
+        }
+        .dark .wal-profile-link {
+            color: #d0d5dd;
         }
         .wal-profile-link:hover {
             color: #dc6803 !important;
             text-decoration: underline;
+        }
+        /* Explicit Light / Dark Typography & Borders (never rely on missing Tailwind dark:* classes) */
+        .wal-text-primary {
+            color: #101828;
+        }
+        .dark .wal-text-primary {
+            color: #f9fafb;
+        }
+        .wal-text-strong {
+            color: #1d2939;
+        }
+        .dark .wal-text-strong {
+            color: #eaecf0;
+        }
+        .wal-text-body {
+            color: #344054;
+        }
+        .dark .wal-text-body {
+            color: #d0d5dd;
+        }
+        .wal-text-muted {
+            color: #667085;
+        }
+        .dark .wal-text-muted {
+            color: #98a2b3;
+        }
+        .wal-text-subtle {
+            color: #98a2b3;
+        }
+        .dark .wal-text-subtle {
+            color: #667085;
+        }
+        .wal-border-b {
+            border-bottom: 1px solid #e4e7ec;
+        }
+        .dark .wal-border-b {
+            border-bottom-color: #1f2937;
+        }
+        .wal-code-inline {
+            background-color: #f2f4f7;
+            color: #1d2939;
+            border: 1px solid #e4e7ec;
+            padding: 0.15rem 0.45rem;
+            border-radius: 0.35rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.72rem;
+        }
+        .dark .wal-code-inline {
+            background-color: #1d2939;
+            color: #f2f4f7;
+            border-color: #344054;
+        }
+        .wal-error-label {
+            color: #b42318;
+        }
+        .dark .wal-error-label {
+            color: #fda29b;
+        }
+        .wal-pagination button,
+        .wal-pagination span {
+            color: #344054;
+        }
+        .dark .wal-pagination {
+            border-top-color: #1f2937;
+        }
+        .dark .wal-pagination button {
+            background-color: #1d2939;
+            color: #e4e7ec;
+            border: 1px solid #344054;
+        }
+        .dark .wal-pagination button:hover:not(:disabled) {
+            background-color: #344054;
+            color: #ffffff;
+        }
+        .dark .wal-pagination button:disabled {
+            background-color: #101828;
+            color: #475467;
+            border-color: #1f2937;
+        }
+        .dark .wal-pagination span.bg-brand-500 {
+            background-color: #dc6803;
+            color: #ffffff;
+        }
+        .dark .wal-pagination span:not(.bg-brand-500) {
+            color: #98a2b3;
         }
         /* Modal */
         .wal-modal-backdrop {
