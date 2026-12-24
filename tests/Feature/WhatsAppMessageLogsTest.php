@@ -260,7 +260,7 @@ class WhatsAppMessageLogsTest extends TestCase
     {
         $superAdmin = $this->createAccount('superAdmin', '967770000020', 'Admin');
 
-        for ($i = 1; $i <= 30; $i++) {
+        for ($i = 1; $i <= 60; $i++) {
             $this->createLog([
                 'recipient_phone' => '96777000' . str_pad((string) $i, 4, '0', STR_PAD_LEFT),
             ]);
@@ -269,14 +269,14 @@ class WhatsAppMessageLogsTest extends TestCase
         // تحديث الصفحة مباشرة على ?page=2 بدون ReflectionException
         $pageTwo = $this->actingAs($superAdmin)->get(route('whatsapp-logs.index', ['page' => 2]));
         $pageTwo->assertOk();
-        $pageTwo->assertSee('عرض 26 – 30 من أصل 30 سجل');
+        $pageTwo->assertSee('عرض 51 – 60 من أصل 60 سجل');
 
-        // التحقق من تغيير حجم الصفحة وإعادة التصفير
+        // التحقق من عرض 50 سجلاً افتراضياً في الصفحة الأولى وتغيير الحجم إلى 100
         Livewire::actingAs($superAdmin)
             ->test(WhatsAppLogsIndex::class)
-            ->assertSee('عرض 1 – 25 من أصل 30 سجل')
-            ->set('perPage', 50)
-            ->assertSee('عرض 1 – 30 من أصل 30 سجل');
+            ->assertSee('عرض 1 – 50 من أصل 60 سجل')
+            ->set('perPage', 100)
+            ->assertSee('عرض 1 – 60 من أصل 60 سجل');
     }
 
     public function test_mass_prunable_deletes_only_logs_older_than_90_days(): void

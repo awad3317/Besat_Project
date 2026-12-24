@@ -45,7 +45,7 @@ class Index extends Component
     public string $dateFrom = '';
     public string $dateTo = '';
     public string $datePreset = '7d';
-    public int $perPage = 25;
+    public int $perPage = 50;
 
     // ── Details Modal ──
     public ?int $selectedLogId = null;
@@ -63,7 +63,7 @@ class Index extends Component
         'dateFrom' => ['except' => ''],
         'dateTo' => ['except' => ''],
         'datePreset' => ['except' => '7d'],
-        'perPage' => ['except' => 25],
+        'perPage' => ['except' => 50],
     ];
 
     public function mount(): void
@@ -71,7 +71,7 @@ class Index extends Component
         $this->ensureSuperAdmin();
 
         if (! in_array($this->perPage, self::ALLOWED_PER_PAGE, true)) {
-            $this->perPage = 25;
+            $this->perPage = 50;
         }
 
         if ($this->datePreset === '7d' && $this->dateFrom === '' && $this->dateTo === '') {
@@ -141,7 +141,7 @@ class Index extends Component
     public function updatedPerPage(): void
     {
         if (! in_array($this->perPage, self::ALLOWED_PER_PAGE, true)) {
-            $this->perPage = 25;
+            $this->perPage = 50;
         }
         $this->resetPage();
     }
@@ -221,7 +221,7 @@ class Index extends Component
         $this->errorCode = 'all';
         $this->senderFilter = 'all';
         $this->userType = 'all';
-        $this->perPage = 25;
+        $this->perPage = 50;
         $this->datePreset = '7d';
         $this->dateFrom = now()->subDays(6)->toDateString();
         $this->dateTo = now()->toDateString();
@@ -315,7 +315,7 @@ class Index extends Component
 
     public function render()
     {
-        $perPage = in_array($this->perPage, self::ALLOWED_PER_PAGE, true) ? $this->perPage : 25;
+        $perPage = in_array($this->perPage, self::ALLOWED_PER_PAGE, true) ? $this->perPage : 50;
 
         $query = $this->buildFilteredQuery();
         $logs = $query->orderByDesc('id')->paginate($perPage);

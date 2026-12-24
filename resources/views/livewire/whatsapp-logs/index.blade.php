@@ -99,7 +99,8 @@
         </button>
     </div>
 
-    {{-- 2. لوحة الفلاتر --}}
+    {{-- 2. لوحة الفلاتر (مُعلّقة مؤقتاً) --}}
+    @if (false)
     <div class="wal-panel p-4 sm:p-5">
         <div class="flex flex-wrap gap-2 justify-between items-center pb-3 mb-4 border-b border-gray-100 dark:border-gray-800">
             <div class="flex flex-wrap gap-2 items-center">
@@ -230,6 +231,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     {{-- 3. الجدول كثيف البيانات (Data-Dense Table) --}}
     <div class="wal-panel overflow-hidden">
@@ -244,7 +246,6 @@
                     @endif
                 </p>
             </div>
-            <span class="wal-badge wal-badge-neutral">الاحتفاظ التلقائي: 90 يوماً</span>
         </div>
 
         <div class="overflow-x-auto max-w-full">
