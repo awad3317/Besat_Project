@@ -91,7 +91,7 @@
 @endsection
 @section('content')
 
-  @if (!empty($disconnectedWhatsAppInstances) && $disconnectedWhatsAppInstances->isNotEmpty())
+  {{-- @if (!empty($disconnectedWhatsAppInstances) && $disconnectedWhatsAppInstances->isNotEmpty())
     <div class="wa-dash-banner" dir="rtl" data-testid="dashboard-whatsapp-alert">
       <div class="flex flex-col gap-3 justify-between items-start sm:flex-row sm:items-center">
         <div class="flex gap-3 items-start">
@@ -123,7 +123,7 @@
         </a>
       </div>
     </div>
-  @endif
+  @endif --}}
 
   <div class="flex flex-col flex-wrap gap-4 mb-4 sm:flex-row md:gap-6">
 
