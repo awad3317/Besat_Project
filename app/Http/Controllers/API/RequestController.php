@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Classes\ApiResponseClass;
 use App\Http\Controllers\Controller;
 use App\Models\Bank;
+use App\Models\DiscountCode;
 use App\Models\PaymentStep;
 use App\Models\User;
 use App\Models\WalletTransaction;
@@ -72,17 +73,14 @@ class RequestController extends Controller
      */
     public function store(Request $request)
     {
-        Log::info('========== Incoming Trip Request from Flutter ==========', [
-        'url'         => $request->fullUrl(),
-        'method'      => $request->method(),
-        'ip'          => $request->ip(),
-        'user_id'     => auth('sanctum')->id(),
-        'headers'     => $request->headers->all(),
-        'query_params'=> $request->query(),
-        'body_all'    => $request->all(),
-        'raw_content' => $request->getContent(),
-        'files'       => array_keys($request->allFiles()),
-    ]);
+       if ($request->filled('discount_code') && str_contains($request->discount_code, '%')) {
+            $rate = (float) str_replace('%', '', $request->discount_code) / 100;
+            $coupon = DiscountCode::where('discount_rate', $rate)->where('is_active', 1)
+                ->whereColumn('current_uses', '<', 'max_uses')->first();
+            $request->merge([
+                'discount_code' => $coupon ? $coupon->code : null,
+            ]);
+        }
         $validated = $request->validate([
             'vehicle_id' => ['required', Rule::exists('vehicles', 'id')],
             'discount_code' => ['nullable', Rule::exists('discount_codes', 'code')],
