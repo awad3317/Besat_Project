@@ -21,6 +21,17 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js" defer></script>
 
+    @php
+        $firebaseConfig = [
+            'apiKey' => config('services.firebase.api_key', ''),
+            'authDomain' => config('services.firebase.auth_domain', ''),
+            'projectId' => config('services.firebase.project_id', ''),
+            'storageBucket' => config('services.firebase.storage_bucket', ''),
+            'messagingSenderId' => config('services.firebase.messaging_sender_id', ''),
+            'appId' => config('services.firebase.app_id', ''),
+            'measurementId' => config('services.firebase.measurement_id', ''),
+        ];
+    @endphp
     <!-- كود Firebase الإشعارات -->
     <script>
         // ========== التحقق الآمن من روابط الإشعارات ==========
@@ -41,15 +52,7 @@
         };
 
         // ========== إعدادات Firebase ==========
-        const firebaseConfig = @json([
-            'apiKey' => config('services.firebase.api_key', ''),
-            'authDomain' => config('services.firebase.auth_domain', ''),
-            'projectId' => config('services.firebase.project_id', ''),
-            'storageBucket' => config('services.firebase.storage_bucket', ''),
-            'messagingSenderId' => config('services.firebase.messaging_sender_id', ''),
-            'appId' => config('services.firebase.app_id', ''),
-            'measurementId' => config('services.firebase.measurement_id', ''),
-        ]);
+        const firebaseConfig = @json($firebaseConfig);
 
         const vapidKey = @json(config('services.firebase.vapid_key', ''));
         const currentAuthId = @json((string) auth()->id());
@@ -290,14 +293,17 @@
     @yield('script')
 
     <!-- ========== تهيئة Pusher و Laravel Echo عالمياً بشكل آمن وتوافقي ========== -->
+    @php
+        $reverbConfig = [
+            'key' => config('broadcasting.connections.reverb.key'),
+            'host' => config('broadcasting.connections.reverb.client.host'),
+            'port' => (int) config('broadcasting.connections.reverb.client.port', 443),
+            'scheme' => config('broadcasting.connections.reverb.client.scheme', 'https'),
+        ];
+    @endphp
     <script>
         (function () {
-            const reverbConfig = @json([
-                'key' => config('broadcasting.connections.reverb.key'),
-                'host' => config('broadcasting.connections.reverb.client.host'),
-                'port' => (int) config('broadcasting.connections.reverb.client.port', 443),
-                'scheme' => config('broadcasting.connections.reverb.client.scheme', 'https'),
-            ]);
+            const reverbConfig = @json($reverbConfig);
 
             function initRealtimeConnection() {
                 if (window.pusher || typeof Pusher === 'undefined') {
