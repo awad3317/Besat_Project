@@ -41,18 +41,18 @@ class UserAuthController extends Controller
     {
         try {
             $input = $request->all();
-            if (isset($input['phone']) && is_string($input['phone'])) {
-                $input['phone'] = PhoneNormalizer::normalize($input['phone']);
+            if (isset($input['phone']) && (is_string($input['phone']) || is_numeric($input['phone']))) {
+                $input['phone'] = PhoneNormalizer::normalize((string) $input['phone']);
             }
-            if (isset($input['whatsapp_number']) && is_string($input['whatsapp_number'])) {
-                $normalizedWhatsapp = PhoneNormalizer::normalize($input['whatsapp_number']);
+            if (isset($input['whatsapp_number']) && (is_string($input['whatsapp_number']) || is_numeric($input['whatsapp_number']))) {
+                $normalizedWhatsapp = PhoneNormalizer::normalize((string) $input['whatsapp_number']);
                 $input['whatsapp_number'] = $normalizedWhatsapp === '' ? null : $normalizedWhatsapp;
             }
             $validator = Validator::make($input, [
-                'phone' => ['required', 'string', 'min:9', 'max:15',new ValidPhoneNumber(), Rule::unique('users', 'phone')],
-                'whatsapp_number' => ['nullable', 'string', 'min:9', 'max:15',new ValidPhoneNumber()],
-                'name' => ['required', 'string', 'max:100'],
-                'gender'=> ['required', Rule::in(['female', 'male'])]
+                'phone' => ['bail', 'required', 'string', new ValidPhoneNumber(), Rule::unique('users', 'phone')],
+                'whatsapp_number' => ['bail', 'nullable', 'string', new ValidPhoneNumber()],
+                'name'  => ['required', 'string', 'max:100'],
+                'gender' => ['required', Rule::in(['female', 'male'])],
             ]);
             if ($validator->fails()) {
                 return ApiResponseClass::sendValidationError('فشل التحقق من البيانات', $validator->errors(), 422);
@@ -128,7 +128,11 @@ class UserAuthController extends Controller
     public function login(Request $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
+            $input = $request->all();
+            if (isset($input['phone']) && (is_string($input['phone']) || is_numeric($input['phone']))) {
+                $input['phone'] = PhoneNormalizer::normalize((string) $input['phone']);
+            }
+            $validator = Validator::make($input, [
                 'phone' => ['required', 'string'],
             ], [
                 'phone.required' => 'حقل رقم الهاتف مطلوب.',
@@ -232,13 +236,18 @@ class UserAuthController extends Controller
     public function checkUserExistence(Request $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'phone' => ['required', 'string', 'max:20']
+            $input = $request->all();
+            if (isset($input['phone']) && (is_string($input['phone']) || is_numeric($input['phone']))) {
+                $input['phone'] = PhoneNormalizer::normalize((string) $input['phone']);
+            }
+            $validator = Validator::make($input, [
+                'phone' => ['required', 'string', 'max:20'],
             ]);
             if ($validator->fails()) {
                 return ApiResponseClass::sendValidationError('فشل التحقق من البيانات', $validator->errors(), 422);
             }
-            $userExists = $this->UserRepository->findByPhone($request->phone);
+            $fields = $validator->validated();
+            $userExists = $this->UserRepository->findByPhone($fields['phone']);
             if ($userExists) {
                 return ApiResponseClass::sendResponse(['is_exists' => true], 'المستخدم موجود في النظام', 200);
             }

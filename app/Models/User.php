@@ -144,14 +144,25 @@ class User extends Authenticatable
     protected function phone(): Attribute
     {
         return Attribute::make(
-            set: fn (?string $value) => PhoneNormalizer::normalize($value),
+            set: function (?string $value) {
+                if ($value === null || str_contains($value, '_deleted_')) {
+                    return $value;
+                }
+
+                return PhoneNormalizer::normalize($value);
+            },
         );
     }
     protected function whatsappNumber(): Attribute
     {
         return Attribute::make(
             set: function (?string $value) {
+                if ($value === null) {
+                    return null;
+                }
+
                 $normalized = PhoneNormalizer::normalize($value);
+
                 return $normalized === '' ? null : $normalized;
             },
         );

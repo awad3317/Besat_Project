@@ -12,6 +12,7 @@ use App\Services\WhatsApp\WhatsAppMessageLogService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use App\Support\PhoneNormalizer;
 use Illuminate\Validation\Rule;
 
 class UserOtpController extends Controller
@@ -29,8 +30,9 @@ class UserOtpController extends Controller
 
     public function resendOTP(Request $request)
     {
+        $this->normalizeRequestPhone($request);
         $fields = $request->validate([
-            'phone' => ['required', 'string', 'min:9', 'max:15', Rule::exists('users', 'phone')],
+            'phone' => ['required', 'string', Rule::exists('users', 'phone')],
         ]);
 
         try {
@@ -58,6 +60,7 @@ class UserOtpController extends Controller
 
     public function verifyOtpAndLogin(Request $request)
     {
+        $this->normalizeRequestPhone($request);
         $fields = $request->validate([
             'phone' => ['required', 'string', Rule::exists('users', 'phone')],
             'otp'   => ['required', 'numeric'],
@@ -96,6 +99,16 @@ class UserOtpController extends Controller
             ], 'OTP verified successfully. You are now logged in.');
         } catch (Exception $e) {
             return ApiResponseClass::sendError('Authentication failed. Please try again.', $e->getMessage(), 500);
+        }
+    }
+    private function normalizeRequestPhone(Request $request): void
+    {
+        $rawPhone = $request->input('phone');
+
+        if (is_string($rawPhone) || is_numeric($rawPhone)) {
+            $request->merge([
+                'phone' => PhoneNormalizer::normalize((string) $rawPhone),
+            ]);
         }
     }
 }
