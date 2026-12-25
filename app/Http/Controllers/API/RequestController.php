@@ -72,6 +72,17 @@ class RequestController extends Controller
      */
     public function store(Request $request)
     {
+        Log::info('========== Incoming Trip Request from Flutter ==========', [
+        'url'         => $request->fullUrl(),
+        'method'      => $request->method(),
+        'ip'          => $request->ip(),
+        'user_id'     => auth('sanctum')->id(),
+        'headers'     => $request->headers->all(),
+        'query_params'=> $request->query(),
+        'body_all'    => $request->all(),
+        'raw_content' => $request->getContent(),
+        'files'       => array_keys($request->allFiles()),
+    ]);
         $validated = $request->validate([
             'vehicle_id' => ['required', Rule::exists('vehicles', 'id')],
             'discount_code' => ['nullable', Rule::exists('discount_codes', 'code')],
