@@ -12,6 +12,13 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" href="{{ asset('tailadmin/build/favicon.ico') }}">
     <link href="{{ asset('tailadmin/build/style.css') }}?v=1.0.1" rel="stylesheet">
+    <style>
+        [x-cloak] { display: none !important; }
+        .site-header { min-height: 73px; }
+        @media (min-width: 1024px) {
+            .site-header { min-height: 77px; }
+        }
+    </style>
     @livewireStyles
     @yield('style')
     
