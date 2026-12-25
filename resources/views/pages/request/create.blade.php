@@ -240,9 +240,7 @@
 
 @section('script')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script
-        src="https://maps.googleapis.com/maps/api/js?key={{ env('GOOGLE_MAP_KEY') }}&libraries=places&language=ar&region=YE"
-        async defer></script>
+    @include('partials.google-maps')
     <script>
         let map;
         let startMarker = null;
@@ -254,6 +252,7 @@
 
 
         function initializeMap() {
+            if (typeof google === 'undefined' || !google.maps) return;
             if (!document.getElementById('map')) return;
 
             directionsService = new google.maps.DirectionsService();
@@ -629,6 +628,8 @@
         }
 
         function restoreMarkersFromOldInput() {
+            if (typeof google === 'undefined' || !google.maps) return;
+
             let startLat = document.getElementById('start_latitude').value;
             let startLng = document.getElementById('start_longitude').value;
             if (startLat && startLng) {

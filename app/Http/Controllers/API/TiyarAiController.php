@@ -249,9 +249,9 @@ EOT;
 
         $messages[] = ['role' => 'user', 'content' => $userMessage];
 
-        $groqApiKey = env('GROQ_API_KEY', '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');
+        $groqApiKey = config('services.groq.key');
         if (!$groqApiKey) {
-            Log::error("GROQ_API_KEY is missing in .env file!");
+            Log::error("GROQ_API_KEY is missing in services.groq.key config!");
             return $defaultFallback;
         }
 
@@ -281,8 +281,13 @@ EOT;
      */
     private function sendWhatsAppMessage(string $phone, string $text, bool $showSupportButton = true)
     {
-        $baseUrl = rtrim(env('EVOLUTION_API_BASE_URL', 'http://195.35.24.73:4000'), '/');
-        $apiKey = env('EVOLUTION_API_KEY', '5c47fe0b-01b7-4a61-bc09-9ea702f1a550');
+        $baseUrl = rtrim((string) config('services.evolution.base_url'), '/');
+        $apiKey = trim((string) config('services.evolution.api_key'));
+
+        if ($baseUrl === '' || $apiKey === '') {
+            Log::error('Evolution API config (services.evolution.base_url / api_key) is missing in TiyarAiController.');
+            return;
+        }
 
         // 1. الإرسال العادي بدون زر
         if (!$showSupportButton) {

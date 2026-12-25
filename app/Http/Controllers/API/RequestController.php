@@ -72,7 +72,8 @@ class RequestController extends Controller
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
-    {
+    {   
+        // مؤقت عشان شرجبي الممحون 
        if ($request->filled('discount_code') && str_contains($request->discount_code, '%')) {
             $rate = (float) str_replace('%', '', $request->discount_code) / 100;
             $coupon = DiscountCode::where('discount_rate', $rate)->where('is_active', 1)

@@ -540,9 +540,7 @@
 @endsection
 
 @section('script')
-    <script
-        src="https://maps.googleapis.com/maps/api/js?key={{ env('GOOGLE_MAP_KEY') }}&libraries=places&language=ar&region=YE"
-        async defer></script>
+    @include('partials.google-maps')
     <script>
         let favMap;
         let favMarkers = [];

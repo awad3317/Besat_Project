@@ -267,6 +267,7 @@
     </div>
 
     @livewireScripts
+    @stack('scripts')
     @yield('script')
 
     <!-- ========== تهيئة Pusher و Laravel Echo عالمياً بشكل آمن وتوافقي ========== -->

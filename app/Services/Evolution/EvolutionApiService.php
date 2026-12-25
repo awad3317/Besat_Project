@@ -15,9 +15,9 @@ class EvolutionApiService
 
     public function __construct()
     {
-        $this->baseUrl = rtrim((string) config('services.evolution.base_url', env('EVOLUTION_API_BASE_URL')), '/');
-        $this->apiKey = (string) config('services.evolution.api_key', env('EVOLUTION_API_KEY'));
-        $this->defaultInstance = (string) config('services.evolution.default_instance', env('EVOLUTION_API_DEFAULT_INSTANCE'));
+        $this->baseUrl = rtrim((string) config('services.evolution.base_url'), '/');
+        $this->apiKey = (string) config('services.evolution.api_key');
+        $this->defaultInstance = (string) config('services.evolution.default_instance');
         $this->timeout = (int) config('services.evolution.timeout', 10);
     }
 

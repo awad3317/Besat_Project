@@ -771,7 +771,7 @@
                                 attributionControl: false,
                             });
 
-                            const googleKey = @json(config('services.google.maps_key') ?: env('GOOGLE_MAP_KEY'));
+                            const googleKey = @json(config('services.google.maps_key'));
                             const tileUrl = googleKey
                                 ? 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=ar&gl=YE&key=' + encodeURIComponent(googleKey)
                                 : 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=ar&gl=YE';
