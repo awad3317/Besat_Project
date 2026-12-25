@@ -47,7 +47,7 @@
                 class="overflow-y-auto absolute z-10 mt-1 w-full max-h-60 bg-white rounded-lg border border-gray-200 shadow-lg dark:bg-gray-800 dark:border-gray-700">
                 <div>
                     @forelse($customers_list as $customer)
-                        <div wire:click="selectCustomer({{ $customer->id }}, '{{ $customer->phone }}','{{ $customer->name }}', {{ $customer->wallet_balance ?? 0 }})"
+                        <div wire:click="selectCustomer({{ (int) $customer->id }}, @js($customer->phone ?? ''), @js($customer->name ?? ''), {{ (float) ($customer->wallet_balance ?? 0) }})"
                             class="flex gap-3 items-center p-2 px-4 border-b transition-colors duration-150 cursor-pointer border-gray-200/50 dark:border-gray-700/50 hover:bg-sky-50 dark:hover:bg-gray-700">
                             <div
                                 class="flex flex-shrink-0 justify-center items-center w-8 h-8 font-bold bg-sky-100 rounded-full dark:bg-sky-900/50 text-warning-500 dark:text-warning/90">
@@ -529,7 +529,7 @@
                                 <button type="button" @click="open = !open"
                                     class="flex gap-2 items-center px-3 bg-gray-50 rounded-r-lg border-l border-gray-300 dark:bg-gray-700 dark:border-gray-600">
                                     <img :src="`https://flagcdn.com/w20/${selectedCountry.code.toLowerCase()}.png`"
-                                        alt="Flag" class="w-5 h-auto">
+                                        alt="Flag" loading="lazy" class="w-5 h-auto">
                                     <svg class="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24"
                                         stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -556,7 +556,7 @@
                                         <div @click="selectedCountry = country; open = false"
                                             class="flex gap-3 items-center p-2 px-4 transition-colors duration-150 cursor-pointer hover:bg-sky-50 dark:hover:bg-gray-700">
                                             <img :src="`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`"
-                                                alt="" class="w-5">
+                                                alt="" loading="lazy" class="w-5">
                                             <span class="flex-grow text-sm font-medium text-gray-900 dark:text-gray-100"
                                                 x-text="country.name"></span>
                                             <span class="text-xs tracking-wider text-gray-500 dark:text-gray-400"
@@ -620,7 +620,7 @@
                                 <button type="button" @click="open = !open"
                                     class="flex gap-2 items-center px-3 bg-gray-50 rounded-r-lg border-l border-gray-300 dark:bg-gray-700 dark:border-gray-600">
                                     <img :src="`https://flagcdn.com/w20/${selectedCountry.code.toLowerCase()}.png`"
-                                        alt="Flag" class="w-5 h-auto">
+                                        alt="Flag" loading="lazy" class="w-5 h-auto">
                                     <svg class="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24"
                                         stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -647,7 +647,7 @@
                                         <div @click="selectedCountry = country; open = false"
                                             class="flex gap-3 items-center p-2 px-4 transition-colors duration-150 cursor-pointer hover:bg-sky-50 dark:hover:bg-gray-700">
                                             <img :src="`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`"
-                                                alt="" class="w-5">
+                                                alt="" loading="lazy" class="w-5">
                                             <span class="flex-grow text-sm font-medium text-gray-900 dark:text-gray-100"
                                                 x-text="country.name"></span>
                                             <span class="text-xs tracking-wider text-gray-500 dark:text-gray-400"

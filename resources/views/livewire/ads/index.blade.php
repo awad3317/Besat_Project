@@ -97,7 +97,7 @@
 
                                     <div
                                         class="flex overflow-hidden relative justify-center items-center w-full h-52 bg-gray-100 rounded-t-xl dark:bg-gray-800 shrink-0">
-                                        <img src="{{ asset($ad->image) }}" alt="إعلان"
+                                        <img src="{{ asset($ad->image) }}" alt="إعلان" loading="lazy"
                                             class="object-contain p-2 w-full h-full transition-transform duration-500 group-hover:scale-105">
                                     </div>
 

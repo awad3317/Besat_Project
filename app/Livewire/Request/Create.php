@@ -90,8 +90,10 @@ class Create extends Component
     public function updatedCustomerPhone($value)
     {
         if (strlen($value) >= 1) {
-            $this->customers_list = User::where('phone', 'like', '%' . $value . '%')
-                ->orWhere('name', 'like', '%' . $value . '%')
+            $this->customers_list = User::where(function ($query) use ($value) {
+                    $query->where('phone', 'like', '%' . $value . '%')
+                        ->orWhere('name', 'like', '%' . $value . '%');
+                })
                 ->where('type', 'user')
                 ->where('is_banned', 0)
                 ->limit(5)

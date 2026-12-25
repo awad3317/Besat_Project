@@ -75,8 +75,8 @@
                                             $event.target.value = '{{ $req->vehicle_id ?? '' }}';
                                             if (newId && String(newId) !== String('{{ $req->vehicle_id ?? '' }}')) {
                                                 $dispatch('confirm-vehicle-change', {
-                                                    requestId: {{ $req->id }},
-                                                    oldVehicleType: '{{ addslashes($req->vehicle?->type ?? 'غير محدد') }}',
+                                                    requestId: {{ (int) $req->id }},
+                                                    oldVehicleType: @js($req->vehicle?->type ?? 'غير محدد'),
                                                     newVehicleId: newId,
                                                     newVehicleType: newText
                                                 });
@@ -191,14 +191,14 @@
                             $vehicleTypeName = $driver->vehicle?->type ?? 'غير محدد';
                             $isSameVehicle = !$req?->vehicle_id || (int) $driver->vehicle_id === (int) $req->vehicle_id;
                         @endphp
-                        <div @click="flyToDriver({{ $driver->latitude ?? 'null' }}, {{ $driver->longitude ?? 'null' }}, {{ $driver->id }}, {
-                                id: {{ $driver->id }},
-                                name: '{{ addslashes($driver->name) }}',
-                                phone: '{{ $driver->phone }}',
-                                plate_number: '{{ $driver->plate_number }}',
+                        <div @click="flyToDriver({{ $driver->latitude ?? 'null' }}, {{ $driver->longitude ?? 'null' }}, {{ (int) $driver->id }}, {
+                                id: {{ (int) $driver->id }},
+                                name: @js($driver->name ?? ''),
+                                phone: @js($driver->phone ?? ''),
+                                plate_number: @js($driver->plate_number ?? ''),
                                 vehicle_id: {{ $driver->vehicle_id ?? 'null' }},
-                                vehicle_type: '{{ addslashes($vehicleTypeName) }}',
-                                driver_image: '{{ $driverImage }}',
+                                vehicle_type: @js($vehicleTypeName),
+                                driver_image: @js($driverImage),
                                 is_online: {{ $driver->is_online ? 'true' : 'false' }},
                                 latitude: {{ $driver->latitude ?? 'null' }},
                                 longitude: {{ $driver->longitude ?? 'null' }},
@@ -216,7 +216,7 @@
                                 <div class="relative" style="flex-shrink: 0;">
                                     <div
                                         class="h-11 w-11 overflow-hidden rounded-full border-2 {{ $driver->is_online ? 'border-success-500' : 'border-gray-200 dark:border-gray-700' }}">
-                                        <img src="{{ $driverImage }}" alt="{{ $driver->name }}"
+                                        <img src="{{ $driverImage }}" alt="{{ $driver->name }}" loading="lazy"
                                             class="w-full h-full" style="object-fit: cover;"
                                             onerror="this.onerror=null;this.src='{{ asset('tailadmin/build/src/images/user/SO.jpg') }}';">
                                     </div>
@@ -292,9 +292,9 @@
                                 @else
                                     <button type="button"
                                         @click.stop="$dispatch('vehicle-mismatch-blocked', {
-                                            driverName: '{{ addslashes($driver->name) }}',
-                                            driverVehicle: '{{ addslashes($vehicleTypeName) }}',
-                                            requestVehicle: '{{ addslashes($req?->vehicle?->type ?? 'غير محدد') }}'
+                                            driverName: @js($driver->name ?? ''),
+                                            driverVehicle: @js($vehicleTypeName),
+                                            requestVehicle: @js($req?->vehicle?->type ?? 'غير محدد')
                                         })"
                                         class="px-4 py-2 mr-2 text-xs font-medium text-white rounded-lg transition bg-brand-500 hover:bg-brand-600 shadow-theme-xs"
                                         style="flex-shrink: 0;">
@@ -418,7 +418,7 @@
                                             $dispatch('vehicle-mismatch-blocked', {
                                                 driverName: selectedDriver?.name || '',
                                                 driverVehicle: selectedDriver?.vehicle_type || 'غير محدد',
-                                                requestVehicle: '{{ addslashes($req?->vehicle?->type ?? 'غير محدد') }}'
+                                                requestVehicle: @js($req?->vehicle?->type ?? 'غير محدد')
                                             });
                                         } else {
                                             isLoading = true;
@@ -457,7 +457,7 @@
                 isLoading = false;
                 driverName = $event.detail?.driverName || '';
                 driverVehicle = $event.detail?.driverVehicle || 'غير محدد';
-                requestVehicle = $event.detail?.requestVehicle || '{{ addslashes($req?->vehicle?->type ?? 'غير محدد') }}';
+                requestVehicle = $event.detail?.requestVehicle || @js($req?->vehicle?->type ?? 'غير محدد');
                 mismatchOpen = true;
              "
              x-show="mismatchOpen"
@@ -700,7 +700,30 @@
                 let dispatchRadarCircle = null;
                 let dispatchPickupLocation = null;
 
-                const DEFAULT_DRIVER_AVATAR = '{{ asset("tailadmin/build/src/images/user/SO.jpg") }}';
+                const DEFAULT_DRIVER_AVATAR = @json(asset('tailadmin/build/src/images/user/SO.jpg'));
+
+                function escapeHtml(value) {
+                    return String(value ?? '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+                }
+
+                function safeAvatarUrl(rawUrl, fallbackUrl) {
+                    if (!rawUrl || typeof rawUrl !== 'string') return fallbackUrl;
+                    const trimmed = rawUrl.trim();
+                    if (!trimmed || trimmed.includes('default_driver1.png')) return fallbackUrl;
+                    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+                    try {
+                        const parsed = new URL(trimmed, window.location.origin);
+                        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                            return parsed.href;
+                        }
+                    } catch (e) {}
+                    return fallbackUrl;
+                }
 
                 function safeRemoveLayer(layer) {
                     if (!layer || !dispatchMap) return;
@@ -833,7 +856,7 @@
                                 }).addTo(dispatchMap);
 
                                 if (data.pickup.address) {
-                                    dispatchPickupMarker.bindTooltip('موقع العميل: ' + data.pickup.address, { direction: 'top', offset: [0, -20], className: 'map-tooltip-rtl' });
+                                    dispatchPickupMarker.bindTooltip('موقع العميل: ' + escapeHtml(data.pickup.address), { direction: 'top', offset: [0, -20], className: 'map-tooltip-rtl' });
                                 }
 
                                 dispatchRadarCircle = L.circle(pickupLatLng, {
@@ -863,7 +886,7 @@
                                 }).addTo(dispatchMap);
 
                                 if (data.dropoff.address) {
-                                    dispatchDropoffMarker.bindTooltip('الوجهة: ' + data.dropoff.address, { direction: 'top', offset: [0, -18], className: 'map-tooltip-rtl' });
+                                    dispatchDropoffMarker.bindTooltip('الوجهة: ' + escapeHtml(data.dropoff.address), { direction: 'top', offset: [0, -18], className: 'map-tooltip-rtl' });
                                 }
 
                                 bounds.extend(dropoffLatLng);
@@ -893,7 +916,7 @@
                                     const driverLatLng = [Number(driver.latitude), Number(driver.longitude)];
 
                                     const distBadge = driver.distance_km !== null
-                                        ? '<div class="bg-gray-900/90 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-md whitespace-nowrap mb-1 inline-block">' + driver.distance_km + ' كم</div>'
+                                        ? '<div class="bg-gray-900/90 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-md whitespace-nowrap mb-1 inline-block">' + escapeHtml(driver.distance_km) + ' كم</div>'
                                         : '';
 
                                     const onlineRing = driver.is_online ? 'border-emerald-500 ring-2 ring-emerald-400' : 'border-gray-300';
@@ -901,10 +924,9 @@
                                         ? '<div class="absolute -right-0.5 -bottom-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white"></div>'
                                         : '<div class="absolute -right-0.5 -bottom-0.5 w-3.5 h-3.5 bg-gray-400 rounded-full border-2 border-white"></div>';
 
-                                    let avatarSrc = driver.driver_image || '';
-                                    if (!avatarSrc || avatarSrc.includes('default_driver1.png')) {
-                                        avatarSrc = DEFAULT_DRIVER_AVATAR;
-                                    }
+                                    const safeAvatar = safeAvatarUrl(driver.driver_image, DEFAULT_DRIVER_AVATAR);
+                                    const escapedAvatar = escapeHtml(safeAvatar);
+                                    const escapedFallback = escapeHtml(DEFAULT_DRIVER_AVATAR);
 
                                     const marker = L.marker(driverLatLng, {
                                         icon: L.divIcon({
@@ -912,7 +934,7 @@
                                             html: '<div class="flex flex-col items-center cursor-pointer">' +
                                                     distBadge +
                                                     '<div class="relative">' +
-                                                        '<img src="' + avatarSrc + '" class="w-10 h-10 rounded-full object-cover border-2 shadow-lg ' + onlineRing + '" onerror="this.onerror=null;this.src=\'' + DEFAULT_DRIVER_AVATAR + '\';" />' +
+                                                        '<img src="' + escapedAvatar + '" loading="lazy" class="w-10 h-10 rounded-full object-cover border-2 shadow-lg ' + onlineRing + '" onerror="this.onerror=null;this.src=\'' + escapedFallback + '\';" />' +
                                                         onlineDot +
                                                     '</div>' +
                                                   '</div>',

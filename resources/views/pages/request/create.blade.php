@@ -132,11 +132,11 @@
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div>
                             <span class="text-sm text-gray-600 dark:text-gray-400">المسافة:</span>
-                            <span id="distance" class="font-medium dark:text-whtie">--</span>
+                            <span id="distance" class="font-medium dark:text-white">--</span>
                         </div>
                         <div>
                             <span class="text-sm text-gray-600 dark:text-gray-400">الوقت المتوقع:</span>
-                            <span id="duration" class="font-medium dark:text-whtie">--</span>
+                            <span id="duration" class="font-medium dark:text-white">--</span>
                         </div>
                     </div>
                 </div>
@@ -239,7 +239,6 @@
 @endsection
 
 @section('script')
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @include('partials.google-maps')
     <script>
         let map;
@@ -415,56 +414,139 @@
             draggedWaypointIndex = null;
         }
 
+        function createIconSvg(pathD, sizeClass) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', sizeClass);
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('stroke-linejoin', 'round');
+            path.setAttribute('stroke-width', '2');
+            path.setAttribute('d', pathD);
+            svg.appendChild(path);
+            return svg;
+        }
+
         function renderWaypointsUI() {
             const container = document.getElementById('waypointsContainer');
-            container.innerHTML = '';
+            container.textContent = '';
 
             if (waypoints.length > 0) {
-                let html =
-                    '<label class="block mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">نقاط التوقف</label>';
-                html += '<div class="space-y-2">';
+                const label = document.createElement('label');
+                label.className = 'block mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400';
+                label.textContent = 'نقاط التوقف';
+                container.appendChild(label);
+
+                const list = document.createElement('div');
+                list.className = 'space-y-2';
+
                 waypoints.forEach((wp, index) => {
-                    html += `
-                    <div draggable="true" ondragstart="dragStart(event, ${index})" ondragover="dragOver(event)" ondrop="drop(event, ${index})" ondragend="dragEnd(event)" class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-200 transition-colors dark:bg-gray-800 dark:border-gray-700 cursor-grab active:cursor-grabbing hover:bg-gray-100 dark:hover:bg-gray-700">
-                        <div class="flex gap-3 items-center pointer-events-none">
-                            <div class="flex justify-center items-center w-8 h-8 text-sm font-bold text-blue-500 bg-blue-100 rounded-full">
-                                ${index + 1}
-                            </div>
-                            <div class="flex flex-col">
-                                <span class="text-sm text-gray-800 dark:text-gray-200 truncate max-w-[200px] sm:max-w-md" title="${wp.address}">${wp.address}</span>
-                                <span class="text-xs text-gray-500">
-                                    خط العرض: <span class="text-warning-500">${wp.location.lat().toFixed(6)}</span> | 
-                                    خط الطول: <span class="text-warning-500">${wp.location.lng().toFixed(6)}</span>
-                                </span>
-                            </div>
-                        </div>
-                        <div class="flex gap-2 items-center my-3">
-                            ${index > 0 ? `<button type="button" onclick="moveWaypointUp(${index})" class="text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-300" title="تحريك النقطة لأعلى">
-                                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
-                                                </button>` : `<div class="w-6 h-6"></div>`}
-                            ${index < waypoints.length - 1 ? `<button type="button" onclick="moveWaypointDown(${index})" class="text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-300" title="تحريك النقطة لأسفل">
-                                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                                                </button>` : `<div class="w-6 h-6"></div>`}
-                            <button type="button" onclick="removeWaypoint(${index})" class="transition-colors text-error-500 hover:text-error-700" title="حذف النقطة">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                            </button>
-                        </div>
-                    </div>
-                    `;
+                    const row = document.createElement('div');
+                    row.setAttribute('draggable', 'true');
+                    row.className = 'flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-200 transition-colors dark:bg-gray-800 dark:border-gray-700 cursor-grab active:cursor-grabbing hover:bg-gray-100 dark:hover:bg-gray-700';
+                    row.addEventListener('dragstart', (event) => dragStart(event, index));
+                    row.addEventListener('dragover', dragOver);
+                    row.addEventListener('drop', (event) => drop(event, index));
+                    row.addEventListener('dragend', dragEnd);
+
+                    const infoGroup = document.createElement('div');
+                    infoGroup.className = 'flex gap-3 items-center pointer-events-none';
+
+                    const badge = document.createElement('div');
+                    badge.className = 'flex justify-center items-center w-8 h-8 text-sm font-bold text-blue-500 bg-blue-100 rounded-full';
+                    badge.textContent = String(index + 1);
+                    infoGroup.appendChild(badge);
+
+                    const textCol = document.createElement('div');
+                    textCol.className = 'flex flex-col';
+
+                    const addrSpan = document.createElement('span');
+                    addrSpan.className = 'text-sm text-gray-800 dark:text-gray-200 truncate max-w-[200px] sm:max-w-md';
+                    addrSpan.title = String(wp.address ?? '');
+                    addrSpan.textContent = String(wp.address ?? '');
+                    textCol.appendChild(addrSpan);
+
+                    const coordsSpan = document.createElement('span');
+                    coordsSpan.className = 'text-xs text-gray-500';
+                    coordsSpan.appendChild(document.createTextNode('خط العرض: '));
+                    const latSpan = document.createElement('span');
+                    latSpan.className = 'text-warning-500';
+                    latSpan.textContent = wp.location.lat().toFixed(6);
+                    coordsSpan.appendChild(latSpan);
+                    coordsSpan.appendChild(document.createTextNode(' | خط الطول: '));
+                    const lngSpan = document.createElement('span');
+                    lngSpan.className = 'text-warning-500';
+                    lngSpan.textContent = wp.location.lng().toFixed(6);
+                    coordsSpan.appendChild(lngSpan);
+                    textCol.appendChild(coordsSpan);
+
+                    infoGroup.appendChild(textCol);
+                    row.appendChild(infoGroup);
+
+                    const actions = document.createElement('div');
+                    actions.className = 'flex gap-2 items-center my-3';
+
+                    if (index > 0) {
+                        const upBtn = document.createElement('button');
+                        upBtn.type = 'button';
+                        upBtn.className = 'text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-300';
+                        upBtn.title = 'تحريك النقطة لأعلى';
+                        upBtn.addEventListener('click', () => moveWaypointUp(index));
+                        upBtn.appendChild(createIconSvg('M5 15l7-7 7 7', 'w-6 h-6'));
+                        actions.appendChild(upBtn);
+                    } else {
+                        const spacer = document.createElement('div');
+                        spacer.className = 'w-6 h-6';
+                        actions.appendChild(spacer);
+                    }
+
+                    if (index < waypoints.length - 1) {
+                        const downBtn = document.createElement('button');
+                        downBtn.type = 'button';
+                        downBtn.className = 'text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-300';
+                        downBtn.title = 'تحريك النقطة لأسفل';
+                        downBtn.addEventListener('click', () => moveWaypointDown(index));
+                        downBtn.appendChild(createIconSvg('M19 9l-7 7-7-7', 'w-6 h-6'));
+                        actions.appendChild(downBtn);
+                    } else {
+                        const spacer = document.createElement('div');
+                        spacer.className = 'w-6 h-6';
+                        actions.appendChild(spacer);
+                    }
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'transition-colors text-error-500 hover:text-error-700';
+                    removeBtn.title = 'حذف النقطة';
+                    removeBtn.addEventListener('click', () => removeWaypoint(index));
+                    removeBtn.appendChild(createIconSvg('M6 18L18 6M6 6l12 12', 'w-5 h-5'));
+                    actions.appendChild(removeBtn);
+
+                    row.appendChild(actions);
+                    list.appendChild(row);
                 });
-                html += '</div>';
-                container.innerHTML = html;
+
+                container.appendChild(list);
             }
         }
 
         function updateHiddenStopsInputs() {
             const container = document.getElementById('stopsInputs');
-            container.innerHTML = '';
+            container.textContent = '';
             waypoints.forEach((wp, index) => {
-                container.innerHTML +=
-                    `<input type="hidden" name="stops[${index}][latitude]" value="${wp.location.lat()}">`;
-                container.innerHTML +=
-                    `<input type="hidden" name="stops[${index}][longitude]" value="${wp.location.lng()}">`;
+                const latInput = document.createElement('input');
+                latInput.type = 'hidden';
+                latInput.name = `stops[${index}][latitude]`;
+                latInput.value = String(wp.location.lat());
+                container.appendChild(latInput);
+
+                const lngInput = document.createElement('input');
+                lngInput.type = 'hidden';
+                lngInput.name = `stops[${index}][longitude]`;
+                lngInput.value = String(wp.location.lng());
+                container.appendChild(lngInput);
             });
         }
 
@@ -550,11 +632,11 @@
             let labelText = '';
 
             if (type === 'start') {
-                iconUrl = 'http://maps.google.com/mapfiles/ms/icons/orange-dot.png';
+                iconUrl = 'https://maps.google.com/mapfiles/ms/icons/orange-dot.png';
             } else if (type === 'end') {
-                iconUrl = 'http://maps.google.com/mapfiles/ms/icons/red-dot.png';
+                iconUrl = 'https://maps.google.com/mapfiles/ms/icons/red-dot.png';
             } else {
-                iconUrl = 'http://maps.google.com/mapfiles/ms/icons/blue-dot.png';
+                iconUrl = 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png';
                 labelText = index.toString();
             }
 

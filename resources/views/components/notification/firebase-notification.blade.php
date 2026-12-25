@@ -17,7 +17,7 @@
         this.show = true;
         this.title = data.title || 'إشعار جديد';
         this.message = data.message || 'لديك إشعار';
-        this.url = data.url || '';
+        this.url = window.safeNavigationUrl ? window.safeNavigationUrl(data.url || '') : '';
         this.isChat = (data.type === 'support_chat' || data.new_message === 'true');
         this.isBooking = (data.type === 'service_booking');
         this.showButtons = data.showButtons || false;
@@ -26,8 +26,9 @@
         this.show = false;
     },
     openNotification() {
-        if (this.url) {
-            window.location.href = this.url;
+        const safeUrl = window.safeNavigationUrl ? window.safeNavigationUrl(this.url) : '';
+        if (safeUrl) {
+            window.location.href = safeUrl;
         } else {
             this.closeNotification();
         }

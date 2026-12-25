@@ -1189,27 +1189,24 @@
                     'click',
                     function() {
 
-                        infoWindow.setContent(`
-                            <div style="
-                                padding:8px;
-                                text-align:right;
-                                direction:rtl;
-                            ">
-                                <strong>
-                                    ${point.name ?? ''}
-                                </strong>
+                        const wrapper = document.createElement('div');
+                        wrapper.style.padding = '8px';
+                        wrapper.style.textAlign = 'right';
+                        wrapper.style.direction = 'rtl';
 
-                                <div style="
-                                    margin-top:6px;
-                                    font-size:12px;
-                                    color:#666;
-                                    direction:ltr;
-                                ">
-                                    ${Number(point.lat).toFixed(6)},
-                                    ${Number(point.lng).toFixed(6)}
-                                </div>
-                            </div>
-                        `);
+                        const titleEl = document.createElement('strong');
+                        titleEl.textContent = point.name ?? '';
+                        wrapper.appendChild(titleEl);
+
+                        const coordsEl = document.createElement('div');
+                        coordsEl.style.marginTop = '6px';
+                        coordsEl.style.fontSize = '12px';
+                        coordsEl.style.color = '#666';
+                        coordsEl.style.direction = 'ltr';
+                        coordsEl.textContent = `${Number(point.lat).toFixed(6)}, ${Number(point.lng).toFixed(6)}`;
+                        wrapper.appendChild(coordsEl);
+
+                        infoWindow.setContent(wrapper);
 
                         infoWindow.open(
                             map,

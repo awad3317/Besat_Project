@@ -168,19 +168,10 @@
         </div>
 
 
-        @error('target')
-            <span class="block mt-2 text-sm font-semibold text-error-500">
-                {{ $message }}
-            </span>
-        @enderror
-
-
         {{-- خطأ اختيار الفئة --}}
         @error('target')
             <span class="block mt-2 text-sm font-semibold text-error-500">
-
                 {{ $message }}
-
             </span>
         @enderror
 

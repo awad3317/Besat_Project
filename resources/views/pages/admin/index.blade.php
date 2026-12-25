@@ -41,7 +41,7 @@
                 <div class="mt-3 w-full">
                     <span class="text-xs text-gray-500 dark:text-gray-400">المحظورين</span>
                     <h4 class="mt-1 text-lg font-bold text-gray-800 dark:text-white/90">
-                        0
+                        {{ $bannedAdminsCount }}
                     </h4>
                 </div>
             </div>
@@ -141,10 +141,10 @@
                                     <div class="flex items-center gap-3">
                                         <div class="h-[50px] w-[50px] overflow-hidden rounded-md">
                                             @if($admin->image)
-                                                <img src="{{ url($admin->image) }}" alt="Admin Image"
+                                                <img src="{{ url($admin->image) }}" alt="Admin Image" loading="lazy"
                                                     class="h-full w-full object-cover" />
                                             @else
-                                                <img src="{{ asset('assets/img/User_img.png') }}" alt="User Image"
+                                                <img src="{{ asset('assets/img/User_img.png') }}" alt="User Image" loading="lazy"
                                                     class="h-full w-full object-cover" />
                                             @endif
                                         </div>

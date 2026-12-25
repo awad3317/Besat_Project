@@ -51,7 +51,7 @@
                 <div>
                     @forelse($customers_list as $customer)
                         {{-- When a customer is clicked, call the selectCustomer method --}}
-                        <div wire:click="selectCustomer({{ $customer->id }}, '{{ $customer->phone }}','{{$customer->name}}')"
+                        <div wire:click="selectCustomer({{ (int) $customer->id }}, @js($customer->phone ?? ''), @js($customer->name ?? ''))"
                             class="flex gap-3 items-center p-2 px-4 border-b transition-colors duration-150 cursor-pointer border-gray-200/50 dark:border-gray-700/50 hover:bg-sky-50 dark:hover:bg-gray-700">
 
                             {{-- Avatar with initials --}}

@@ -56,74 +56,9 @@
         width: 25%;
       }
     }
-
-    .wa-dash-banner {
-      background-color: #fef3f2;
-      border: 1px solid #fecdca;
-      border-radius: 0.875rem;
-      padding: 1rem 1.25rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .dark .wa-dash-banner {
-      background-color: rgba(240, 68, 56, 0.1);
-      border-color: rgba(240, 68, 56, 0.3);
-    }
-
-    .wa-dash-btn {
-      background-color: #dc6803;
-      color: #ffffff;
-      border-radius: 0.625rem;
-      padding: 0.5rem 1rem;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      transition: background-color 0.2s ease;
-      white-space: nowrap;
-    }
-
-    .wa-dash-btn:hover {
-      background-color: #b54708;
-    }
   </style>
 @endsection
 @section('content')
-
-  {{-- @if (!empty($disconnectedWhatsAppInstances) && $disconnectedWhatsAppInstances->isNotEmpty())
-    <div class="wa-dash-banner" dir="rtl" data-testid="dashboard-whatsapp-alert">
-      <div class="flex flex-col gap-3 justify-between items-start sm:flex-row sm:items-center">
-        <div class="flex gap-3 items-start">
-          <div class="flex justify-center items-center w-10 h-10 rounded-lg bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500" style="flex-shrink: 0;">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-          <div>
-            <h4 class="text-sm font-bold text-error-600 dark:text-error-500">
-              تنبيه: يوجد ({{ $disconnectedWhatsAppInstances->count() }}) رقم واتساب مفعّل غير متصل حالياً!
-            </h4>
-            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">
-              الأرقام المتأثرة:
-              @foreach ($disconnectedWhatsAppInstances as $waInst)
-                <span class="font-semibold text-gray-800 dark:text-white/90">
-                  {{ $waInst->label ?: $waInst->name }}{{ $waInst->phone_number ? ' (' . $waInst->phone_number . ')' : '' }}
-                </span>@if (! $loop->last)، @endif
-              @endforeach
-            </p>
-          </div>
-        </div>
-
-        <a href="{{ route('whatsapp-instances.index') }}" class="wa-dash-btn">
-          <span>إعادة ربط الأرقام الآن</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-        </a>
-      </div>
-    </div>
-  @endif --}}
 
   <div class="flex flex-col flex-wrap gap-4 mb-4 sm:flex-row md:gap-6">
 
@@ -242,7 +177,7 @@
               class="flex gap-3 p-2.5 mt-2 rounded-xl border transition-colors dark:border-gray-800 dark:hover:bg-gray-800">
               <div
                 class="overflow-hidden relative flex-shrink-0 w-12 h-12 rounded-full border border-gray-200 dark:border-gray-800">
-                <img src="{{ $driverAvatar }}" alt="{{ $topDriver->name }}"
+                <img src="{{ $driverAvatar }}" alt="{{ $topDriver->name }}" loading="lazy"
                   class="object-cover w-full h-full"
                   onerror="this.onerror=null;this.src='{{ $defaultDriverAvatar }}';" />
               </div>

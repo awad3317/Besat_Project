@@ -176,7 +176,7 @@
                                             <a href="{{ route('drivers.show', $request->driver->id) }}"
                                                 class="h-[50px] w-[50px] overflow-hidden rounded-md block">
                                                 <img src="{{ $request->driver->driver_image ? url($request->driver->driver_image) : asset('tailadmin/build/src/images/user/SO.jpg') }}"
-                                                    alt="{{ $request->driver->name }}" />
+                                                    alt="{{ $request->driver->name }}" loading="lazy" />
                                             </a>
                                             <div>
                                                 <a href="{{ route('drivers.show', $request->driver->id) }}"
@@ -285,8 +285,8 @@
                                             $event.target.value = '{{ $request->vehicle_id ?? '' }}';
                                             if (newId && String(newId) !== String('{{ $request->vehicle_id ?? '' }}')) {
                                                 $dispatch('confirm-vehicle-change', {
-                                                    requestId: {{ $request->id }},
-                                                    oldVehicleType: '{{ addslashes($request->vehicle?->type ?? 'غير محدد') }}',
+                                                    requestId: {{ (int) $request->id }},
+                                                    oldVehicleType: @js($request->vehicle?->type ?? 'غير محدد'),
                                                     newVehicleId: newId,
                                                     newVehicleType: newText
                                                 });

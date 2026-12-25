@@ -54,6 +54,11 @@ class UserRepository implements RepositoriesInterface
         return $query->paginate(10);
     }
 
+    public function getBannedAdminsCount(): int
+    {
+        return User::where('type', 'admin')->where('is_banned', 1)->count();
+    }
+
     public function getUsers()
     {
         return User::where('type','user')->with(['requests'])->paginate(10);

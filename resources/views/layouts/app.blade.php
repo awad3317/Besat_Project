@@ -16,27 +16,45 @@
     @yield('style')
     
     <!-- مكتبات Pusher و Laravel Echo و Firebase -->
-    <script src="https://js.pusher.com/8.0.1/pusher.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.16.1/dist/echo.iife.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
+    <script src="https://js.pusher.com/8.0.1/pusher.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.16.1/dist/echo.iife.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js" defer></script>
 
     <!-- كود Firebase الإشعارات -->
     <script>
-        // ========== إعدادات Firebase ==========
-        const firebaseConfig = {
-            apiKey: "{{ config('services.firebase.api_key', '') }}",
-            authDomain: "{{ config('services.firebase.auth_domain', '') }}",
-            projectId: "{{ config('services.firebase.project_id', '') }}",
-            storageBucket: "{{ config('services.firebase.storage_bucket', '') }}",
-            messagingSenderId: "{{ config('services.firebase.messaging_sender_id', '') }}",
-            appId: "{{ config('services.firebase.app_id', '') }}",
-            measurementId: "{{ config('services.firebase.measurement_id', '') }}"
+        // ========== التحقق الآمن من روابط الإشعارات ==========
+        window.safeNavigationUrl = function (rawUrl) {
+            if (!rawUrl || typeof rawUrl !== 'string') return '';
+            const trimmed = rawUrl.trim();
+            if (!trimmed) return '';
+            if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+                return trimmed;
+            }
+            try {
+                const parsed = new URL(trimmed, window.location.origin);
+                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                    return parsed.href;
+                }
+            } catch (e) {}
+            return '';
         };
 
-        const vapidKey = "{{ config('services.firebase.vapid_key', '') }}";
-        const TOKEN_STORAGE_KEY = 'fcm_token_stored_{{ auth()->id() }}';
-        const SESSION_SYNC_KEY = 'fcm_session_synced_{{ auth()->id() }}';
+        // ========== إعدادات Firebase ==========
+        const firebaseConfig = @json([
+            'apiKey' => config('services.firebase.api_key', ''),
+            'authDomain' => config('services.firebase.auth_domain', ''),
+            'projectId' => config('services.firebase.project_id', ''),
+            'storageBucket' => config('services.firebase.storage_bucket', ''),
+            'messagingSenderId' => config('services.firebase.messaging_sender_id', ''),
+            'appId' => config('services.firebase.app_id', ''),
+            'measurementId' => config('services.firebase.measurement_id', ''),
+        ]);
+
+        const vapidKey = @json(config('services.firebase.vapid_key', ''));
+        const currentAuthId = @json((string) auth()->id());
+        const TOKEN_STORAGE_KEY = 'fcm_token_stored_' + currentAuthId;
+        const SESSION_SYNC_KEY = 'fcm_session_synced_' + currentAuthId;
         window.__seenAdminAlertIds = window.__seenAdminAlertIds || new Set();
 
         function playAdminAlertSound() {
@@ -74,7 +92,8 @@
                 });
                 n.onclick = function () {
                     window.focus();
-                    if (data.url) window.location.href = data.url;
+                    const safeUrl = window.safeNavigationUrl(data.url);
+                    if (safeUrl) window.location.href = safeUrl;
                     n.close();
                 };
             } catch (e) {}
@@ -272,55 +291,80 @@
 
     <!-- ========== تهيئة Pusher و Laravel Echo عالمياً بشكل آمن وتوافقي ========== -->
     <script>
-        Pusher.logToConsole = false;
+        (function () {
+            const reverbConfig = @json([
+                'key' => config('broadcasting.connections.reverb.key'),
+                'host' => config('broadcasting.connections.reverb.client.host'),
+                'port' => (int) config('broadcasting.connections.reverb.client.port', 443),
+                'scheme' => config('broadcasting.connections.reverb.client.scheme', 'https'),
+            ]);
 
-        // 1. إنشاء الاتصال بسيرفر Reverb بشكل عالمي
-        window.pusher = new Pusher('bsk_live_9f8a7b6c5d4e3f2a', {
-            cluster: 'mt1',
-            wsHost: 'besat.tiyar.cc',
-            wsPort: 443,
-            wssPort: 443,
-            forceTLS: true,
-            enabledTransports: ['ws', 'wss']
-        });
-
-        // 2. تهيئة Echo بشكل صحيح لمنع خطأ TypeError: window.Echo.socketId is not a function
-        if (typeof window.Echo === 'function') {
-            window.Echo = new Echo({
-                broadcaster: 'pusher',
-                client: window.pusher
-            });
-        } else {
-            window.Echo = {
-                socketId: function() {
-                    return window.pusher && window.pusher.connection ? window.pusher.connection.socket_id : null;
+            function initRealtimeConnection() {
+                if (window.pusher || typeof Pusher === 'undefined') {
+                    return;
                 }
-            };
-        }
 
-        // 3. الاشتراك الفوري بقناة إشعارات الداشبورد عبر WebSockets (يضمن وصول الإشعار حتى لو تعطل Firebase في المتصفح)
-        try {
-            const adminAlertChannel = window.pusher.subscribe('admin.notifications');
-            const handleRealtimeAdminAlert = function (payload) {
-                if (!payload) return;
-                triggerEvent({
-                    alert_id: payload.alert_id || '',
-                    title: payload.title || 'إشعار جديد',
-                    message: payload.message || payload.body || 'لديك إشعار جديد',
-                    url: payload.url || '',
-                    request_id: payload.request_id || '',
-                    booking_id: payload.booking_id || '',
-                    type: payload.type || '',
-                    new_message: payload.new_message || 'false',
-                    conversation_id: payload.conversation_id || '',
-                    showButtons: false
+                if (!reverbConfig.key || !reverbConfig.host) {
+                    return;
+                }
+
+                Pusher.logToConsole = false;
+
+                // 1. إنشاء الاتصال بسيرفر Reverb بشكل عالمي
+                window.pusher = new Pusher(reverbConfig.key, {
+                    cluster: 'mt1',
+                    wsHost: reverbConfig.host,
+                    wsPort: reverbConfig.port,
+                    wssPort: reverbConfig.port,
+                    forceTLS: reverbConfig.scheme === 'https',
+                    enabledTransports: ['ws', 'wss']
                 });
-            };
-            adminAlertChannel.bind('admin.alert', handleRealtimeAdminAlert);
-            adminAlertChannel.bind('App\\Events\\AdminDashboardAlert', handleRealtimeAdminAlert);
-        } catch (e) {}
 
-        console.log('📡 تم تجهيز اتصالات WebSockets و Echo بنجاح بدون تعارض مع Livewire');
+                // 2. تهيئة Echo بشكل صحيح لمنع خطأ TypeError: window.Echo.socketId is not a function
+                if (typeof window.Echo === 'function') {
+                    window.Echo = new Echo({
+                        broadcaster: 'pusher',
+                        client: window.pusher
+                    });
+                } else {
+                    window.Echo = {
+                        socketId: function() {
+                            return window.pusher && window.pusher.connection ? window.pusher.connection.socket_id : null;
+                        }
+                    };
+                }
+
+                // 3. الاشتراك الفوري بقناة إشعارات الداشبورد عبر WebSockets (يضمن وصول الإشعار حتى لو تعطل Firebase في المتصفح)
+                try {
+                    const adminAlertChannel = window.pusher.subscribe('admin.notifications');
+                    const handleRealtimeAdminAlert = function (payload) {
+                        if (!payload) return;
+                        triggerEvent({
+                            alert_id: payload.alert_id || '',
+                            title: payload.title || 'إشعار جديد',
+                            message: payload.message || payload.body || 'لديك إشعار جديد',
+                            url: payload.url || '',
+                            request_id: payload.request_id || '',
+                            booking_id: payload.booking_id || '',
+                            type: payload.type || '',
+                            new_message: payload.new_message || 'false',
+                            conversation_id: payload.conversation_id || '',
+                            showButtons: false
+                        });
+                    };
+                    adminAlertChannel.bind('admin.alert', handleRealtimeAdminAlert);
+                    adminAlertChannel.bind('App\\Events\\AdminDashboardAlert', handleRealtimeAdminAlert);
+                } catch (e) {}
+
+                console.log('📡 تم تجهيز اتصالات WebSockets و Echo بنجاح بدون تعارض مع Livewire');
+            }
+
+            if (typeof Pusher !== 'undefined') {
+                initRealtimeConnection();
+            } else {
+                document.addEventListener('DOMContentLoaded', initRealtimeConnection);
+            }
+        })();
     </script>
 </body>
 </html>

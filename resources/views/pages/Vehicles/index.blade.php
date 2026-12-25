@@ -150,9 +150,9 @@
                   <div class="flex items-center gap-3">
                     <div class="h-[50px] w-[50px] overflow-hidden rounded-md">
                       @if($vehicle->image)
-                        <img src="{{ url($vehicle->image) }}" alt="Vehicle Image" class="h-full w-full object-cover" />
+                        <img src="{{ url($vehicle->image) }}" alt="Vehicle Image" loading="lazy" class="h-full w-full object-cover" />
                       @else
-                        <img src="{{ asset('assets/img/Car_img.png') }}" alt="Vehicle Image"
+                        <img src="{{ asset('assets/img/Car_img.png') }}" alt="Vehicle Image" loading="lazy"
                           class="h-full w-full object-cover" />
                       @endif
                     </div>

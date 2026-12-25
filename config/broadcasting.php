@@ -41,6 +41,11 @@ return [
                 'scheme' => 'http',
                 'useTLS' => false,
             ],
+            'client' => [
+                'host' => env('REVERB_HOST', 'besat.tiyar.cc'),
+                'port' => (int) env('REVERB_PORT', 443),
+                'scheme' => env('REVERB_SCHEME', 'https'),
+            ],
             'client_options' => [
                 'verify' => false,
             ],

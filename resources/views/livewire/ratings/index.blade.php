@@ -234,7 +234,7 @@
                                                 <div class="flex gap-3 items-center">
                                                     <a href="{{ route('drivers.show', $rating->driver->id) }}"
                                                         class="overflow-hidden flex-shrink-0 w-10 h-10 rounded-lg border border-gray-200 dark:border-gray-800 block">
-                                                        <img src="{{ $driverAvatar }}" alt="{{ $rating->driver->name }}"
+                                                        <img src="{{ $driverAvatar }}" alt="{{ $rating->driver->name }}" loading="lazy"
                                                             class="object-cover w-full h-full"
                                                             onerror="this.onerror=null;this.src='{{ $defaultDriverAvatar }}';" />
                                                     </a>

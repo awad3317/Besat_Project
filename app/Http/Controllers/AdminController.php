@@ -24,8 +24,9 @@ class AdminController extends Controller
      */
     public function index(Request $request)
     {
-        $admins=$this->userRepository->getAdmins($request);
-        return view('pages.admin.index',compact('admins'));
+        $admins = $this->userRepository->getAdmins($request);
+        $bannedAdminsCount = $this->userRepository->getBannedAdminsCount();
+        return view('pages.admin.index', compact('admins', 'bannedAdminsCount'));
     }
 
     /**

@@ -76,7 +76,7 @@
                                 this.liveNotifications.unshift({
                                     title: event.detail.title || 'طلب رحلة جديد',
                                     message: event.detail.message || '',
-                                    url: event.detail.url || '{{ route('request.index') }}',
+                                    url: (window.safeNavigationUrl ? window.safeNavigationUrl(event.detail.url) : '') || @js(route('request.index')),
                                     time: 'الآن'
                                 });
                             });
@@ -173,9 +173,19 @@
                             </template>
 
                             @forelse ($adminNotifications as $notification)
+                                @php
+                                    $rawNotifUrl = $notification->data['url'] ?? null;
+                                    $isSafeNotifUrl = is_string($rawNotifUrl) && (
+                                        (str_starts_with($rawNotifUrl, '/') && !str_starts_with($rawNotifUrl, '//')) ||
+                                        in_array(strtolower((string) parse_url($rawNotifUrl, PHP_URL_SCHEME)), ['http', 'https'], true)
+                                    );
+                                    $notifUrl = $isSafeNotifUrl
+                                        ? $rawNotifUrl
+                                        : (isset($notification->data['request_id']) ? route('request.show', $notification->data['request_id']) : route('request.index'));
+                                @endphp
                                 <li>
                                     <a class="flex items-start gap-3 rounded-xl border-b border-gray-100 p-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5"
-                                        href="{{ $notification->data['url'] ?? (isset($notification->data['request_id']) ? route('request.show', $notification->data['request_id']) : route('request.index')) }}">
+                                        href="{{ $notifUrl }}">
                                         <!-- أيقونة الإشعار -->
                                         <span style="width: 40px; height: 40px; min-width: 40px; border-radius: 10px; background: rgba(220, 104, 3, 0.12); display: flex; align-items: center; justify-content: center;">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

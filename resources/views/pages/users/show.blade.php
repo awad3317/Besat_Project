@@ -578,13 +578,25 @@
                     });
                     
                     marker.addListener('click', () => {
-                        infoWindow.setContent(`
-                            <div class="p-2 text-right">
-                                <h4 class="font-bold text-gray-800 mb-1">${place.name}</h4>
-                                <p class="text-xs text-gray-500 font-mono">Lat: ${place.lat.toFixed(6)}</p>
-                                <p class="text-xs text-gray-500 font-mono">Lng: ${place.lng.toFixed(6)}</p>
-                            </div>
-                        `);
+                        const wrapper = document.createElement('div');
+                        wrapper.className = 'p-2 text-right';
+
+                        const heading = document.createElement('h4');
+                        heading.className = 'font-bold text-gray-800 mb-1';
+                        heading.textContent = place.name ?? '';
+                        wrapper.appendChild(heading);
+
+                        const latEl = document.createElement('p');
+                        latEl.className = 'text-xs text-gray-500 font-mono';
+                        latEl.textContent = 'Lat: ' + Number(place.lat).toFixed(6);
+                        wrapper.appendChild(latEl);
+
+                        const lngEl = document.createElement('p');
+                        lngEl.className = 'text-xs text-gray-500 font-mono';
+                        lngEl.textContent = 'Lng: ' + Number(place.lng).toFixed(6);
+                        wrapper.appendChild(lngEl);
+
+                        infoWindow.setContent(wrapper);
                         infoWindow.open(favMap, marker);
                     });
                     

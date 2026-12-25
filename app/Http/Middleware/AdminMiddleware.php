@@ -18,6 +18,6 @@ class AdminMiddleware
             return $next($request);
         }
 
-        return response()->view('pages.errors.404', [], 403);
+        return response()->view('pages.errors.403', [], 403);
     }
 }
