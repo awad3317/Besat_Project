@@ -6,7 +6,7 @@ use App\Models\Driver;
 use App\Models\User;
 use App\Models\WhatsAppInstance;
 use App\Models\WhatsAppMessageLog;
-use App\Services\WhatsApp\WhatsAppMessageLogService;
+use App\Support\PhoneNormalizer;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -371,7 +371,7 @@ class Index extends Component
         $search = trim($this->search);
         if ($search !== '') {
             $like = '%' . $search . '%';
-            $normalizedDigits = app(WhatsAppMessageLogService::class)->normalizePhone($search);
+            $normalizedDigits = PhoneNormalizer::normalize($search) ?? '';
 
             $matchedUserIds = User::withTrashed()
                 ->where('name', 'like', $like)

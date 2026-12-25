@@ -3,6 +3,7 @@
 namespace App\Services\WhatsApp;
 
 use App\Models\WhatsAppMessageLog;
+use App\Support\PhoneNormalizer;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -37,7 +38,7 @@ class WhatsAppMessageLogService
     {
         try {
             $rawPhone = isset($data['recipient_phone']) ? (string) $data['recipient_phone'] : '';
-            $normalizedPhone = $this->normalizePhone($rawPhone);
+            $normalizedPhone = PhoneNormalizer::normalize($rawPhone) ?? '';
 
             $status = ($data['status'] ?? WhatsAppMessageLog::STATUS_FAILED) === WhatsAppMessageLog::STATUS_SENT
                 ? WhatsAppMessageLog::STATUS_SENT
@@ -196,21 +197,6 @@ class WhatsAppMessageLogService
 
 
     /**
-     * تحويل الأرقام العربية والفارسية إلى إنجليزية وتنظيف الرموز غير الرقمية.
-     */
-    public function normalizePhone(string $phone): string
-    {
-        $converted = strtr($phone, [
-            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
-            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
-            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
-            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
-        ]);
-
-        return preg_replace('/\D+/', '', $converted) ?? '';
-    }
-
-    /**
      * تصنيف كود الخطأ تلقائياً لسهولة الفلترة في لوحة التحكم.
      */
     public function detectErrorCode(?string $errorMessage, ?string $responsePayload = null, ?int $httpStatus = null): string
@@ -255,7 +241,7 @@ class WhatsAppMessageLogService
      */
     private function findLatestCorrelationId(string $phone, int $lookbackMinutes): ?string
     {
-        $clean = $this->normalizePhone($phone);
+        $clean = PhoneNormalizer::normalize($phone) ?? '';
 
         if ($clean === '') {
             return null;

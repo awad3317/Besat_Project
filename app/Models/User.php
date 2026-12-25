@@ -8,6 +8,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Support\PhoneNormalizer;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class User extends Authenticatable
 {
@@ -67,7 +69,6 @@ class User extends Authenticatable
     {
         return $this->hasMany(FavoritePlace::class);
     }
-
     public function requests()
     {
         return $this->hasMany(Request::class);
@@ -87,7 +88,6 @@ class User extends Authenticatable
 
         return round($deposit - $withdraw, 2);
     }
-
     public function getLoyaltyPointsAttribute(): int
     {
         if ($this->relationLoaded('loyaltyTransactions')) {
@@ -117,7 +117,6 @@ class User extends Authenticatable
 
         return max(0, $earned - $converted);
     }
-    
     public function usedDiscountCodes()
     {
         return $this->belongsToMany(DiscountCode::class, 'discount_code_user')
@@ -125,21 +124,36 @@ class User extends Authenticatable
 
     }
 
-     public function ratings()
+    public function ratings()
     {
         return $this->hasMany(Rating::class);
     }
     // In App\Models\Customer.php
-public function getInitials(): string
-{
-    $words = explode(' ', $this->name);
-    $initials = '';
-    if (isset($words[0])) {
-        $initials .= mb_substr($words[0], 0, 1);
+    public function getInitials(): string
+    {
+        $words = explode(' ', $this->name);
+        $initials = '';
+        if (isset($words[0])) {
+            $initials .= mb_substr($words[0], 0, 1);
+        }
+        if (isset($words[1])) {
+            $initials .= mb_substr($words[1], 0, 1);
+        }
+        return mb_strtoupper($initials);
     }
-    if (isset($words[1])) {
-        $initials .= mb_substr($words[1], 0, 1);
+    protected function phone(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => PhoneNormalizer::normalize($value),
+        );
     }
-    return mb_strtoupper($initials);
-}
+    protected function whatsappNumber(): Attribute
+    {
+        return Attribute::make(
+            set: function (?string $value) {
+                $normalized = PhoneNormalizer::normalize($value);
+                return $normalized === '' ? null : $normalized;
+            },
+        );
+    }
 }

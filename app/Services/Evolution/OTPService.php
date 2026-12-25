@@ -7,6 +7,7 @@ use App\Models\WhatsAppMessageLog;
 use App\Repositories\OtpRepository;
 use App\Services\WhatsApp\MetaCloudOtpService;
 use App\Services\WhatsApp\WhatsAppMessageLogService;
+use App\Support\PhoneNormalizer;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -80,7 +81,7 @@ class OTPService
 
     public function hasWhatsApp(string $phone): bool
     {
-        $cleanPhone = $this->logService->normalizePhone($phone);
+        $cleanPhone = PhoneNormalizer::normalize($phone) ?? '';
         $phoneToCheck = $cleanPhone !== '' ? $cleanPhone : $phone;
 
         try {
@@ -105,7 +106,7 @@ class OTPService
         $this->lastErrorCode = null;
 
         $rawPhone = (string) $phone;
-        $normalizedPhone = $this->logService->normalizePhone($rawPhone);
+        $normalizedPhone = PhoneNormalizer::normalize($rawPhone) ?? '';
         $phoneToSend = $normalizedPhone !== '' ? $normalizedPhone : $rawPhone;
 
         $correlationId = $context['correlation_id'] ?? $this->logService->newCorrelationId();

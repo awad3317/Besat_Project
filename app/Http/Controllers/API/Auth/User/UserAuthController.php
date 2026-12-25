@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Rules\ValidPhoneNumber;
+use App\Support\PhoneNormalizer;
 
 class UserAuthController extends Controller
 {
@@ -38,11 +40,19 @@ class UserAuthController extends Controller
     public function register(Request $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'phone'           => ['required', 'string', 'min:9', 'max:15', Rule::unique('users', 'phone')],
-                'whatsapp_number' => ['nullable', 'string', 'min:9', 'max:15'],
-                'name'            => ['required', 'string', 'max:100'],
-                'gender'          => ['required', Rule::in(['female', 'male'])]
+            $input = $request->all();
+            if (isset($input['phone']) && is_string($input['phone'])) {
+                $input['phone'] = PhoneNormalizer::normalize($input['phone']);
+            }
+            if (isset($input['whatsapp_number']) && is_string($input['whatsapp_number'])) {
+                $normalizedWhatsapp = PhoneNormalizer::normalize($input['whatsapp_number']);
+                $input['whatsapp_number'] = $normalizedWhatsapp === '' ? null : $normalizedWhatsapp;
+            }
+            $validator = Validator::make($input, [
+                'phone' => ['required', 'string', 'min:9', 'max:15',new ValidPhoneNumber(), Rule::unique('users', 'phone')],
+                'whatsapp_number' => ['nullable', 'string', 'min:9', 'max:15',new ValidPhoneNumber()],
+                'name' => ['required', 'string', 'max:100'],
+                'gender'=> ['required', Rule::in(['female', 'male'])]
             ]);
             if ($validator->fails()) {
                 return ApiResponseClass::sendValidationError('فشل التحقق من البيانات', $validator->errors(), 422);
