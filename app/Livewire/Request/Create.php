@@ -90,7 +90,11 @@ class Create extends Component
     public function updatedCustomerPhone($value)
     {
         if (strlen($value) >= 1) {
-            $this->customers_list = User::where(function ($query) use ($value) {
+            $this->customers_list = User::query()
+                ->select(['id', 'name', 'phone'])
+                ->withSum(['walletTransactions as wallet_deposit_sum' => fn ($q) => $q->where('type', 'deposit')], 'amount')
+                ->withSum(['walletTransactions as wallet_payment_sum' => fn ($q) => $q->where('type', 'payment')], 'amount')
+                ->where(function ($query) use ($value) {
                     $query->where('phone', 'like', '%' . $value . '%')
                         ->orWhere('name', 'like', '%' . $value . '%');
                 })

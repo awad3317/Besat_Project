@@ -83,8 +83,36 @@ class User extends Authenticatable
     }
     public function getWalletBalanceAttribute(): float
     {
-        $deposit = (float) $this->walletTransactions()->where('type', 'deposit')->sum('amount');
-        $withdraw = (float) $this->walletTransactions()->where('type', 'payment')->sum('amount');
+        if (
+            array_key_exists('wallet_deposit_sum', $this->attributes) &&
+            array_key_exists('wallet_payment_sum', $this->attributes)
+        ) {
+            $deposit = (float) ($this->attributes['wallet_deposit_sum'] ?? 0);
+            $withdraw = (float) ($this->attributes['wallet_payment_sum'] ?? 0);
+
+            return round($deposit - $withdraw, 2);
+        }
+
+        if ($this->relationLoaded('walletTransactions')) {
+            $deposit = (float) $this->walletTransactions->where('type', 'deposit')->sum('amount');
+            $withdraw = (float) $this->walletTransactions->where('type', 'payment')->sum('amount');
+
+            return round($deposit - $withdraw, 2);
+        }
+
+        if (!$this->exists) {
+            return (float) ($this->attributes['wallet_balance'] ?? 0);
+        }
+
+        $totals = $this->walletTransactions()
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN type = 'deposit' THEN amount ELSE 0 END), 0) as deposit_total,
+                COALESCE(SUM(CASE WHEN type = 'payment' THEN amount ELSE 0 END), 0) as payment_total
+            ")
+            ->first();
+
+        $deposit = (float) ($totals->deposit_total ?? 0);
+        $withdraw = (float) ($totals->payment_total ?? 0);
 
         return round($deposit - $withdraw, 2);
     }

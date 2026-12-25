@@ -71,6 +71,7 @@ class Index extends Component
     public function banks()
     {
         return Bank::query()
+            ->withCount('steps')
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
                     $q->where('name', 'like', '%' . $this->search . '%')
