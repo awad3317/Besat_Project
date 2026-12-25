@@ -1,4 +1,5 @@
 <header x-data="{ menuToggle: false }"
+    style="min-height: 73px;"
     class="sticky top-0 z-40 flex w-full border-gray-200 bg-white lg:border-b dark:border-gray-800 dark:bg-gray-900">
     <div class="flex grow flex-col items-center justify-between lg:flex-row lg:px-6">
         <div
@@ -32,10 +33,14 @@
             </button>
             <!-- Hamburger Toggle BTN -->
 
-            <a href="{{ route('dashboard.index') }}" class="lg:hidden w-12 h-12">
-                <img class="dark:hidden " src="{{ asset('tailadmin/build/src/images/user/Busat.png') }}"
+            <a href="{{ route('dashboard.index') }}" class="lg:hidden w-12 h-12 shrink-0 flex items-center justify-center">
+                <img class="dark:hidden w-12 h-12 object-contain"
+                    width="48" height="48" fetchpriority="high"
+                    src="{{ asset('tailadmin/build/src/images/user/Busat.png') }}"
                     alt="Logo" />
-                <img class="hidden dark:block w-12 h-12" src="{{ asset('tailadmin/build/src/images/user/Busat.png') }}"
+                <img class="hidden dark:block w-12 h-12 object-contain"
+                    width="48" height="48" fetchpriority="high"
+                    src="{{ asset('tailadmin/build/src/images/user/Busat.png') }}"
                     alt="Logo" />
             </a>
 

@@ -8,22 +8,25 @@
     <a href="#" class="flex justify-center items-center w-full">
         
         <!-- الشعار الكامل (يظهر عندما تكون القائمة الجانبية مفتوحة) -->
-        <span class="flex justify-center w-full transition-all duration-300 logo" :class="sidebarToggle ? 'hidden' : 'block'">
+        <span class="flex justify-center items-center w-full h-14 transition-all duration-300 logo" :class="sidebarToggle ? 'hidden' : 'block'">
             <!-- الشعار الفاتح -->
-            <img class="object-contain mx-auto w-auto max-w-full h-14 dark:hidden" 
+            <img class="object-contain mx-auto w-auto max-w-full h-14 dark:hidden"
+                 width="100" height="56" fetchpriority="high"
                  src="{{ asset('tailadmin/build/src/images/user/besat_light.png') }}"
                  alt="Besat Logo Light" />
-                 
+
             <!-- الشعار الداكن -->
-            <img class="hidden object-contain mx-auto w-auto max-w-full h-14 dark:block" 
+            <img class="hidden object-contain mx-auto w-auto max-w-full h-14 dark:block"
+                 width="100" height="56" fetchpriority="high"
                  src="{{ asset('tailadmin/build/src/images/user/besat_dark.png') }}"
                  alt="Besat Logo Dark" />
         </span>
 
         <!-- الأيقونة المصغرة (تظهر عندما تكون القائمة الجانبية مغلقة) -->
-    <img class="object-contain mx-auto w-12 h-12 transition-all duration-300 scale-125 shrink-0 logo-icon" 
+    <img class="object-contain mx-auto w-12 h-12 transition-all duration-300 scale-125 shrink-0 logo-icon"
+     width="48" height="48"
      :class="sidebarToggle ? 'block' : 'hidden'"
-     src="{{ asset('tailadmin/build/src/images/user/Busat.png') }}" 
+     src="{{ asset('tailadmin/build/src/images/user/Busat.png') }}"
      alt="Besat Icon" />
     </a>
 </div>
