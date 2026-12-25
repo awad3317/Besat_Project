@@ -49,13 +49,22 @@ class UserAuthController extends Controller
                 $input['whatsapp_number'] = $normalizedWhatsapp === '' ? null : $normalizedWhatsapp;
             }
             $validator = Validator::make($input, [
-                'phone' => ['bail', 'required', 'string', new ValidPhoneNumber(), Rule::unique('users', 'phone')],
+                'phone'           => ['bail', 'required', 'string', new ValidPhoneNumber(), Rule::unique('users', 'phone')],
                 'whatsapp_number' => ['bail', 'nullable', 'string', new ValidPhoneNumber()],
-                'name'  => ['required', 'string', 'max:100'],
+                'name'            => ['required', 'string', 'max:100'],
                 'gender' => ['required', Rule::in(['female', 'male'])],
+            ], [
+                'phone.required' => 'يرجى إدخال رقم الهاتف.',
+                'phone.unique' => 'رقم الهاتف مسجل لدينا مسبقاً.',
+                'name.required' => 'يرجى إدخال الاسم.',
+                'gender.required'=> 'يرجى اختيار الجنس.',
             ]);
             if ($validator->fails()) {
-                return ApiResponseClass::sendValidationError('فشل التحقق من البيانات', $validator->errors(), 422);
+                return ApiResponseClass::sendValidationError(
+                    $validator->errors()->first() ?: 'فشل التحقق من البيانات',
+                    $validator->errors(),
+                    422
+                );
             }
             $fields = $validator->validated();
             $appSettings = Cache::rememberForever('app_settings', function () {
