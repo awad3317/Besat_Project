@@ -188,17 +188,6 @@
                     (<span class="text-warning-500 dark:text-warning/90">{{ $topDriver->vehicle_type }}</span>)
                   @endif
                 </h4>
-                <div class="flex gap-2 items-center mt-1">
-                  <p class="text-xs text-gray-500 truncate dark:text-gray-400">
-                    {{ $topDriver->phone }}
-                  </p>
-                  @if (!empty($topDriver->city))
-                    <div class="w-px h-3 bg-gray-300 dark:bg-gray-700"></div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
-                      {{ $topDriver->city }}
-                    </p>
-                  @endif
-                </div>
 
                 <div class="flex gap-1 items-center mt-1">
                   <div class="flex">
