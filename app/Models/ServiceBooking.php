@@ -79,6 +79,80 @@ class ServiceBooking extends Model
         return self::serviceTypes()[$this->service_type] ?? ($this->service_type ?: 'غير محدد');
     }
 
+    public static function weekDays(): array
+    {
+        return [
+            'saturday'  => 'السبت',
+            'sunday'    => 'الأحد',
+            'monday'    => 'الإثنين',
+            'tuesday'   => 'الثلاثاء',
+            'wednesday' => 'الأربعاء',
+            'thursday'  => 'الخميس',
+            'friday'    => 'الجمعة',
+        ];
+    }
+
+    /**
+     * تجهيز جدول أيام الدوام بالعربية ومرتباً من السبت إلى الجمعة.
+     */
+    public function getWorkDaysScheduleAttribute(): array
+    {
+        $details = is_array($this->service_details) ? $this->service_details : [];
+        $rawDays = $details['work_days'] ?? [];
+
+        if (!is_array($rawDays) || empty($rawDays)) {
+            return ['days' => [], 'extra' => [], 'active_count' => 0, 'summary' => ''];
+        }
+
+        $weekDays = self::weekDays();
+        $arabicToKey = array_flip($weekDays);
+        $activeKeys = [];
+        $extra = [];
+
+        foreach ($rawDays as $day) {
+            $trimmed = trim((string) $day);
+            if ($trimmed === '') {
+                continue;
+            }
+            $lower = strtolower($trimmed);
+            if (array_key_exists($lower, $weekDays)) {
+                $activeKeys[] = $lower;
+            } elseif (array_key_exists($trimmed, $arabicToKey)) {
+                $activeKeys[] = $arabicToKey[$trimmed];
+            } else {
+                $extra[] = $trimmed;
+            }
+        }
+
+        $activeKeys = array_values(array_unique($activeKeys));
+        $extra = array_values(array_unique($extra));
+
+        $days = [];
+        foreach ($weekDays as $key => $label) {
+            $days[] = [
+                'key'    => $key,
+                'label'  => $label,
+                'active' => in_array($key, $activeKeys, true),
+            ];
+        }
+
+        $activeCount = count($activeKeys) + count($extra);
+        $summary = match (true) {
+            $activeCount === 7 && empty($extra) => 'يومياً (طوال الأسبوع)',
+            $activeCount === 1 => 'يوم واحد أسبوعياً',
+            $activeCount === 2 => 'يومان أسبوعياً',
+            $activeCount >= 3 && $activeCount <= 10 => "{$activeCount} أيام أسبوعياً",
+            default => "{$activeCount} يوم",
+        };
+
+        return [
+            'days'         => $days,
+            'extra'        => $extra,
+            'active_count' => $activeCount,
+            'summary'      => $summary,
+        ];
+    }
+
     public static function statusConfig(): array
     {
         return [

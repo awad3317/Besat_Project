@@ -1,17 +1,8 @@
 @extends('layouts.app')
 @section('title', 'تفاصيل حجز الخدمة #' . $order->id)
-@section('Breadcrumb', 'تفاصيل حجز الخدمة #' . $order->id)
+@section('Breadcrumb', 'تفاصيل الحجز' )
 
 @section('addButton')
-  <div class="flex items-center gap-2">
-    <a href="{{ route('specialOrder.index') }}"
-       class="bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 h-10 rounded-lg px-4 py-2 text-sm font-medium inline-flex items-center gap-1.5 transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-        </svg>
-        <span>العودة للحجوزات</span>
-    </a>
-  </div>
   <x-modals.success-modal />
   <x-modals.error-modal />
   <x-modals.delete-modal />
@@ -61,16 +52,27 @@
         </div>
 
         {{-- تاريخ الحجز --}}
-        <div class="flex flex-col items-start justify-between rounded-xl bg-white p-4 border border-brand-500 dark:border-brand-500 dark:bg-white/[0.03] transition hover:shadow-md flex-1 min-w-[150px] sm:min-w-[180px] lg:min-w-[200px]">
+        <div
+            class="flex flex-col items-start justify-between rounded-xl bg-white p-4 border border-brand-500 dark:border-brand-500 dark:bg-white/[0.03] transition hover:shadow-md flex-1 min-w-[150px] sm:min-w-[180px] lg:min-w-[200px]">
             <div class="flex justify-center items-center w-10 h-10 bg-gray-100 rounded-lg dark:bg-gray-800">
-                <svg width="24" height="24" fill="none" stroke="#dc6803" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                <svg fill="#dc6803" width="24" height="24" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5v-5z" />
                 </svg>
             </div>
             <div class="mt-3 w-full">
-                <span class="text-xs text-gray-500 dark:text-gray-400">تاريخ الإنشاء</span>
-                <h4 class="mt-1 text-lg font-bold text-gray-800 dark:text-white/90" dir="ltr">
-                    {{ $order->created_at?->format('Y-m-d H:i') }}
+                <span class="text-xs text-gray-500 dark:text-gray-400">تاريخ الحجز</span>
+                <h4 class="mt-1 text-lg font-bold text-gray-800 dark:text-white/90">
+                    @if ($order->created_at)
+                        <span class="block">{{ $order->created_at->format('Y-m-d') }}</span>
+                        <span class="block text-sm font-medium text-gray-500 dark:text-gray-400">
+                            {{ $order->created_at->format('h:i') }}
+                            {{ $order->created_at->format('A') == 'AM' ? 'صباحاً' : 'مساءً' }}
+                        </span>
+                    @else
+                        <span class="block">—</span>
+                    @endif
                 </h4>
             </div>
         </div>
@@ -280,13 +282,45 @@
                                 </span>
                             </div>
                         @endif
-                        @if (!empty($details['work_days']) && is_array($details['work_days']))
-                            <div class="pt-1">
-                                <span class="block mb-1">أيام الدوام:</span>
-                                <div class="flex flex-wrap gap-1">
-                                    @foreach ($details['work_days'] as $day)
-                                        <span class="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-[11px] font-medium">
-                                            {{ $day }}
+                        @php
+                            $workDaysSchedule = $order->work_days_schedule;
+                        @endphp
+                        @if ($workDaysSchedule['active_count'] > 0)
+                            <div class="pt-3 mt-2 border-t border-gray-100 dark:border-gray-800">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                    <span class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">
+                                        <svg class="w-4 h-4 text-brand-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        <span>أيام الدوام</span>
+                                    </span>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-400">
+                                        {{ $workDaysSchedule['summary'] }}
+                                    </span>
+                                </div>
+
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach ($workDaysSchedule['days'] as $dayItem)
+                                        <span
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ $dayItem['active']
+                                                ? 'bg-brand-50 text-brand-500 border border-brand-500 dark:bg-brand-500/15 dark:text-brand-400'
+                                                : 'bg-gray-100 text-gray-400 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-500' }}"
+                                            style="{{ $dayItem['active'] ? '' : 'opacity: 0.65;' }}">
+                                            @if ($dayItem['active'])
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            @endif
+                                            <span>{{ $dayItem['label'] }}</span>
+                                        </span>
+                                    @endforeach
+
+                                    @foreach ($workDaysSchedule['extra'] as $extraDay)
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-brand-50 text-brand-500 border border-brand-500 dark:bg-brand-500/15 dark:text-brand-400">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                            </svg>
+                                            <span>{{ $extraDay }}</span>
                                         </span>
                                     @endforeach
                                 </div>
@@ -332,20 +366,6 @@
                         </span>
                     </div>
                 </div>
-            </div>
-
-            {{-- عمليات إدارية سريعة --}}
-            <div class="rounded-2xl border border-gray-100 bg-white p-6 dark:border-gray-800 dark:bg-gray-900 shadow-sm space-y-3">
-                <h4 class="font-bold text-gray-900 dark:text-white text-sm mb-2">إجراءات إدارية</h4>
-
-                <button type="button"
-                        onclick="window.dispatchEvent(new CustomEvent('open-delete-modal', { detail: { action: '{{ route('specialOrder.destroy', $order->id) }}' } }))"
-                        class="w-full h-10 px-4 rounded-xl text-xs font-semibold text-error-600 bg-error-50 hover:bg-error-100 dark:bg-error-500/15 dark:hover:bg-error-500/25 transition flex items-center justify-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                    <span>حذف هذا الحجز نهائياً</span>
-                </button>
             </div>
 
         </div>
