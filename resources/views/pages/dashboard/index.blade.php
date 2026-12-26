@@ -133,15 +133,15 @@
   <div class="flex flex-col gap-4 mb-4 lg:flex-row">
     <div class="chart-container">
       <div
-        class="overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 pt-5 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6 sm:pt-6 h-full">
-        <div class="flex justify-between items-center">
+        class="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 pt-5 pb-5 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6 sm:pt-6 h-full">
+        <div class="flex justify-between items-center" style="flex-shrink: 0;">
           <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">
             الطلبات العامه خلال <span class="text-warning-500 dark:text-warning/90"> سنة</span>
           </h3>
         </div>
 
-        <div class="mt-4">
-          <div id="chartOne" class="w-full h-64"></div>
+        <div class="relative flex-1 w-full mt-4" style="min-height: 250px;">
+          <div id="chartOne" class="w-full h-full" style="position: absolute; inset: 0;"></div>
         </div>
       </div>
     </div>
@@ -252,7 +252,7 @@
 @endsection
 
 @section('script')
-  <script defer src="{{ asset('tailadmin/build/bundle.js') }}?v=2.0.1"></script>
+  <script defer src="{{ asset('tailadmin/build/bundle.js') }}?v=2.0.2"></script>
   <script>
     window.laravelChartData = {
       sales: [
@@ -283,7 +283,6 @@
 
       colors: ["#dc6803"],
       seriesName: " ",
-      chartHeight: 180,
       chartType: "bar",
       columnWidth: "35%",
       borderRadius: 5,
