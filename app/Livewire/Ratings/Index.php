@@ -25,7 +25,6 @@ class Index extends Component
         'search' => ['except' => '', 'as' => 'q'],
         'activeFilter' => ['except' => 'all', 'as' => 'filter'],
         'starFilter' => ['except' => '', 'as' => 'stars'],
-        'page' => ['except' => 1],
     ];
 
     #[Computed]

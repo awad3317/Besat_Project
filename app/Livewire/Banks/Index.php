@@ -21,7 +21,6 @@ class Index extends Component
     protected $queryString = [
         'search' => ['except' => '', 'as' => 'search'],
         'activeFilter' => ['except' => 'all', 'as' => 'filter'],
-        'page' => ['except' => 1],
     ];
     
     #[Computed(cache: true)]

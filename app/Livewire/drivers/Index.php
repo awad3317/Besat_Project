@@ -21,7 +21,6 @@ class Index extends Component
     protected $queryString = [
         'search' => ['except' => '', 'as' => 'search'],
         'activeFilter' => ['except' => 'all', 'as' => 'filter'],
-        'page' => ['except' => 1],
     ];
 
     // تم إزالة الكاش لضمان تحديث الأرقام لحظياً مع أي تغيير في الطلبات
